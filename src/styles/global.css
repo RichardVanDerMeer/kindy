@@ -4537,3 +4537,75 @@ button.contact-action {
   color: var(--color-text-muted);
   font-size: 0.8rem;
 }
+
+/* Long press on a person: contact options in a sheet. */
+.long-pressable {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.quick-actions__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.quick-actions__header h2 {
+  margin: 0;
+}
+
+.quick-actions__group {
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.quick-actions__value {
+  margin: 0 0 var(--space-2);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quick-actions__value span {
+  margin-right: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.quick-actions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.quick-action {
+  display: inline-flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--space-2);
+  border-radius: var(--radius-medium);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quick-action svg {
+  flex-shrink: 0;
+}
+
+.quick-action--whatsapp {
+  background: #dcf8e6;
+  color: #11733d;
+}
+
+.quick-actions__profile {
+  margin-top: var(--space-4);
+}

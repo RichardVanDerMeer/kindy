@@ -13,6 +13,7 @@ import type { Person } from '@/domain/model'
 import { listName, sortByName, sortLetter } from '@/domain/names'
 import { useKindyStore } from '@/stores/kindy'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useQuickActionsStore } from '@/stores/quickActions'
 import { useToastStore } from '@/stores/toast'
 import type { ExternalContactsConnection, ExternalContactSnapshot } from '@/domain/ports'
 
@@ -22,6 +23,7 @@ const router = useRouter()
 const route = useRoute()
 const { locale, t } = useI18n()
 const toast = useToastStore()
+const quick = useQuickActionsStore()
 const query = ref('')
 const filter = ref<'all' | 'favorites' | string>(
   typeof route.query.circle === 'string'
@@ -187,7 +189,11 @@ async function importGoogleContacts(
           class="person-row"
           :class="{ 'person-row--deceased': person.isDeceased }"
         >
-          <button class="person-row__main" @click="router.push(`/people/${person.id}`)">
+          <button
+            v-long-press="() => quick.open(person.id)"
+            class="person-row__main"
+            @click="router.push(`/people/${person.id}`)"
+          >
             <PersonAvatar
               :name="person.displayName"
               :photo-ref="person.photoRef"

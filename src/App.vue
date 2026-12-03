@@ -9,6 +9,7 @@ import AgendaEditors from '@/components/AgendaEditors.vue'
 import BottomNavigation from '@/components/BottomNavigation.vue'
 import ConnectScreen from '@/components/ConnectScreen.vue'
 import LockScreen from '@/components/LockScreen.vue'
+import PersonQuickActions from '@/components/PersonQuickActions.vue'
 import ToastHost from '@/components/ToastHost.vue'
 import { useKindyStore } from '@/stores/kindy'
 import { routeForDeepLink } from '@/router/deepLinks'
@@ -102,6 +103,7 @@ async function unlock(): Promise<void> {
       </Transition>
     </RouterView>
     <AgendaEditors v-if="store.initialized" />
+    <PersonQuickActions />
     <ToastHost />
     <BottomNavigation
       v-if="

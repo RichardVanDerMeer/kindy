@@ -422,6 +422,15 @@ export default {
       date: 'Date of death',
     },
   },
+  quickActions: {
+    title: 'Contact {name}',
+    call: 'Call',
+    whatsapp: 'WhatsApp',
+    sms: 'Text',
+    email: 'Email',
+    openProfile: 'Open profile',
+    noDetails: 'Kindy has no phone number or email address for {name} yet.',
+  },
   notes: {
     addFor: 'Note about {name}',
     editFor: 'Edit note about {name}',

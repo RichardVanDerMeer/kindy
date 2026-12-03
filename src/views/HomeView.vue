@@ -13,9 +13,11 @@ import type { Person } from '@/domain/model'
 import { matchesAudience } from '@/domain/agenda'
 import { useKindyStore } from '@/stores/kindy'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useQuickActionsStore } from '@/stores/quickActions'
 
 const store = useKindyStore()
 const preferences = usePreferencesStore()
+const quick = useQuickActionsStore()
 const router = useRouter()
 const { t } = useI18n()
 const query = ref('')
@@ -79,6 +81,7 @@ function subtitle(person: Person): string {
           <button
             v-for="person in results"
             :key="person.id"
+            v-long-press="() => quick.open(person.id)"
             class="person-row person-row--button"
             @click="router.push(`/people/${person.id}`)"
           >
@@ -166,6 +169,7 @@ function subtitle(person: Person): string {
           <button
             v-for="person in store.favoritePeople"
             :key="person.id"
+            v-long-press="() => quick.open(person.id)"
             class="favorite-person"
             @click="router.push(`/people/${person.id}`)"
           >

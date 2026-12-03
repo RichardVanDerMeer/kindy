@@ -15,12 +15,14 @@ import type { Circle } from '@/domain/model'
 import { listName, sortByName } from '@/domain/names'
 import { useKindyStore } from '@/stores/kindy'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useQuickActionsStore } from '@/stores/quickActions'
 import { useToastStore } from '@/stores/toast'
 
 const props = defineProps<{ id: string }>()
 const store = useKindyStore()
 const preferences = usePreferencesStore()
 const toast = useToastStore()
+const quick = useQuickActionsStore()
 const router = useRouter()
 const { t, locale } = useI18n()
 const showEditor = ref(false)
@@ -153,6 +155,7 @@ async function saveCircle(updated: Circle): Promise<void> {
           @remove="removeMember(member.person.id)"
         >
           <button
+            v-long-press="() => quick.open(member.person.id)"
             class="person-row person-row--button"
             :class="{ 'person-row--deceased': member.person.isDeceased }"
             @click="router.push(`/people/${member.person.id}`)"

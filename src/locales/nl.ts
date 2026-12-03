@@ -422,6 +422,15 @@ export default {
       date: 'Overlijdensdatum',
     },
   },
+  quickActions: {
+    title: 'Contact met {name}',
+    call: 'Bellen',
+    whatsapp: 'WhatsApp',
+    sms: 'Sms',
+    email: 'Mailen',
+    openProfile: 'Profiel openen',
+    noDetails: 'Er staat nog geen telefoonnummer of e-mailadres van {name} in Kindy.',
+  },
   notes: {
     addFor: 'Notitie over {name}',
     editFor: 'Notitie over {name} bewerken',
