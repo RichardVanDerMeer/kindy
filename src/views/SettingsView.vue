@@ -16,6 +16,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AccountDialog from '@/components/AccountDialog.vue'
+import NotificationSettings from '@/components/NotificationSettings.vue'
 import RestoreBackupDialog from '@/components/RestoreBackupDialog.vue'
 import WidgetPreview from '@/components/WidgetPreview.vue'
 import { agendaFilters, toggleAgendaFilter, type AgendaFilter } from '@/domain/agenda'
@@ -319,6 +320,8 @@ const nameOrders: NameOrder[] = ['given-first', 'family-first']
       </div>
       <p class="settings-note">{{ $t('widget.addHint') }}</p>
     </article>
+
+    <NotificationSettings />
 
     <h2 class="section-title">{{ $t('settings.security') }}</h2>
     <article class="card settings-card">

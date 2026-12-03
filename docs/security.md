@@ -72,6 +72,24 @@ duplicate if that person already exists in Google without being linked.
   `kindy://circles/<id>` are accepted (test). The main activity has no public
   `VIEW` intent filter.
 
+## Notifications
+
+- Notifications are local: Kindy schedules them on the phone itself, with no
+  server and no push service. They are planned again after every change and
+  whenever Kindy comes back to the front, at most 64 over the next 45 days.
+- What a notification says is prepared in the app, like the widget snapshot.
+  "Hide names" leaves only the type and the day ("Birthday · Today") and
+  "Open Kindy for details": no names, memo texts, appointment titles or
+  places (test).
+- **With the app lock on, notifications never contain names**, whatever the
+  user chose, and a tap opens Upcoming instead of a person.
+- Each notification is marked private for the lock screen: on a secured
+  phone set to hide sensitive content, Android shows only that Kindy has one.
+- Kindy asks for the notification permission only when the user turns a type
+  on or taps "Allow notifications" in Settings, and never asks for exact alarms;
+  Android may then deliver a reminder up to an hour late.
+- Taps open `kindy://` links, checked like widget links.
+
 ## Web content inside the app
 
 - The production build ships a Content Security Policy: only Kindy's own
@@ -90,7 +108,7 @@ duplicate if that person already exists in Google without being linked.
 | Google Drive app folder      | Backup and restore                 | Connect Google      |
 | Calendar (read/write)        | Link and plan appointments         | Connect calendar    |
 | Biometrics                   | App lock                           | Turning the lock on |
-| Notifications                | Reminders (planned)                | Not used yet        |
+| Notifications                | Reminders for dates and memos      | Turning one on      |
 
 ## Known open points
 

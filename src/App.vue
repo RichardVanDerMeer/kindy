@@ -14,6 +14,7 @@ import ToastHost from '@/components/ToastHost.vue'
 import { useKindyStore } from '@/stores/kindy'
 import { routeForDeepLink } from '@/router/deepLinks'
 import { useSecurityStore } from '@/stores/security'
+import { useNotificationsStore } from '@/stores/notifications'
 import { useWidgetStore } from '@/stores/widget'
 
 const store = useKindyStore()
@@ -22,6 +23,8 @@ const route = useRoute()
 const router = useRouter()
 // Keeps the home-screen widget up to date for as long as the app runs.
 useWidgetStore()
+// Keeps the phone's planned notifications in step with Kindy; a tap opens its link.
+void useNotificationsStore().start((link) => openDeepLink(link))
 
 const tabRoots = new Set(['/', '/people', '/circles', '/upcoming'])
 

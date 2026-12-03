@@ -171,9 +171,28 @@ export interface SecurityGateway {
   getDatabasePassphrase(): Promise<string>
 }
 
+export type NotificationPermission = 'granted' | 'denied' | 'prompt' | 'unavailable'
+
+/** One notification as the phone schedules it: already worded, and privacy-filtered. */
+export interface LocalNotice {
+  /** A positive 31-bit id. */
+  id: number
+  at: number
+  title: string
+  body: string
+  /** The kindy:// link a tap opens. */
+  link?: string
+}
+
+/** The phone's local notifications. */
 export interface NotificationScheduler {
-  reconcile(): Promise<void>
+  permission(): Promise<NotificationPermission>
+  requestPermission(): Promise<NotificationPermission>
+  /** Replaces every notification Kindy scheduled before with these. */
+  reconcile(notices: LocalNotice[], channelName: string): Promise<void>
   cancelAll(): Promise<void>
+  /** Called with the notice's link when the user taps a notification. */
+  onOpen(listener: (link: string | undefined) => void): Promise<void>
 }
 
 /** Hands the home-screen widget its prepared, already privacy-filtered content. */
