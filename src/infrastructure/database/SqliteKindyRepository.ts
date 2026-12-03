@@ -53,6 +53,18 @@ function rows(result: { values?: unknown[] }): SqlRow[] {
 export class SqliteKindyRepository implements KindyRepository {
   private readonly sqlite = new SQLiteConnection(CapacitorSQLite)
   private database?: SQLiteDBConnection
+  /**
+   * Reads and writes share one connection, and a read on it sees a rewrite that
+   * is still in progress: half the people, no circles yet. Every database call
+   * therefore waits for the one before it.
+   */
+  private queue: Promise<unknown> = Promise.resolve()
+
+  private exclusive<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(work, work)
+    this.queue = run.catch(() => undefined)
+    return run
+  }
 
   /** One database per Google account (ADR 0005); `kindy` is the single one from before. */
   constructor(private readonly name: string = DATABASE_NAME) {}
@@ -92,7 +104,11 @@ export class SqliteKindyRepository implements KindyRepository {
     this.database = undefined
   }
 
-  async getData(): Promise<KindyData> {
+  getData(): Promise<KindyData> {
+    return this.exclusive(() => this.readData())
+  }
+
+  private async readData(): Promise<KindyData> {
     const db = this.requireDatabase()
     const [
       peopleRows,
@@ -383,7 +399,11 @@ export class SqliteKindyRepository implements KindyRepository {
     }
   }
 
-  async replaceData(data: KindyData): Promise<void> {
+  replaceData(data: KindyData): Promise<void> {
+    return this.exclusive(() => this.writeData(data))
+  }
+
+  private async writeData(data: KindyData): Promise<void> {
     const db = this.requireDatabase()
     await db.beginTransaction()
     try {
@@ -653,7 +673,11 @@ export class SqliteKindyRepository implements KindyRepository {
     return (await this.getData()).people.find((person) => person.id === id) ?? null
   }
 
-  async savePerson(person: Person): Promise<void> {
+  savePerson(person: Person): Promise<void> {
+    return this.exclusive(() => this.writeOnePerson(person))
+  }
+
+  private async writeOnePerson(person: Person): Promise<void> {
     const db = this.requireDatabase()
     await db.beginTransaction()
     try {
@@ -661,7 +685,7 @@ export class SqliteKindyRepository implements KindyRepository {
       this.writePerson(person, set)
       await this.flush(set)
       const index: capSQLiteSet[] = []
-      this.rebuildSearchIndex(await this.getData(), index)
+      this.rebuildSearchIndex(await this.readData(), index)
       await this.flush(index)
       await db.commitTransaction()
     } catch (error) {
@@ -671,16 +695,21 @@ export class SqliteKindyRepository implements KindyRepository {
   }
 
   async softDeletePerson(id: string, deletedAt: number): Promise<void> {
-    await this.requireDatabase().run(
-      'UPDATE people SET deleted_at = ?, updated_at = ? WHERE id = ?',
-      [deletedAt, deletedAt, id],
+    await this.exclusive(() =>
+      this.requireDatabase().run('UPDATE people SET deleted_at = ?, updated_at = ? WHERE id = ?', [
+        deletedAt,
+        deletedAt,
+        id,
+      ]),
     )
   }
 
   async restorePerson(id: string): Promise<void> {
-    await this.requireDatabase().run(
-      'UPDATE people SET deleted_at = NULL, updated_at = ? WHERE id = ?',
-      [Date.now(), id],
+    await this.exclusive(() =>
+      this.requireDatabase().run(
+        'UPDATE people SET deleted_at = NULL, updated_at = ? WHERE id = ?',
+        [Date.now(), id],
+      ),
     )
   }
 
@@ -746,9 +775,11 @@ export class SqliteKindyRepository implements KindyRepository {
     const tokens = normalizeText(query).split(' ').filter(Boolean)
     if (!tokens.length) return this.listPeople()
     const match = tokens.map((token) => `${token.replace(/[^a-z0-9]/g, '')}*`).join(' AND ')
-    const result = await this.requireDatabase().query(
-      'SELECT entity_id FROM search_index WHERE search_index MATCH ?',
-      [match],
+    const result = await this.exclusive(() =>
+      this.requireDatabase().query(
+        'SELECT entity_id FROM search_index WHERE search_index MATCH ?',
+        [match],
+      ),
     )
     const ids = new Set(rows(result).map((row) => String(row.entity_id)))
     return (await this.listPeople()).filter((person) => ids.has(person.id))
