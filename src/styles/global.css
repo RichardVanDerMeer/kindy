@@ -1335,6 +1335,36 @@ button.connection-person:focus-visible {
   gap: var(--space-4);
 }
 
+/* Settings: tabs, and the recent changes in Kindy */
+/* The tab row scrolls sideways itself instead of widening the page. */
+.settings-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-tabs {
+  margin-top: var(--space-2);
+}
+
+.recent-changes__hint {
+  margin: 0 0 var(--space-3);
+}
+
+.recent-changes__day + .recent-changes__day {
+  margin-top: var(--space-4);
+}
+
+.recent-changes__icon {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+}
+
 .settings-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

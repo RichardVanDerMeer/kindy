@@ -3,7 +3,7 @@ import type { EntityId, Person, Relationship, RelationshipRole } from './model'
 
 const DAY_MS = 86_400_000
 
-/** How long a connection counts as new on the start page. */
+/** How long a connection counts as new. */
 export const NEW_CONNECTION_DAYS = 30
 const MAX_NEW_CONNECTIONS = 6
 
@@ -51,9 +51,10 @@ export function newConnections(
   people: Person[],
   relationships: Relationship[],
   now: number,
+  { days = NEW_CONNECTION_DAYS, limit = MAX_NEW_CONNECTIONS } = {},
 ): NewConnection[] {
   const byId = new Map(people.map((person) => [person.id, person]))
-  const since = now - NEW_CONNECTION_DAYS * DAY_MS
+  const since = now - days * DAY_MS
   return relationships
     .filter(
       (relationship) =>
@@ -86,5 +87,5 @@ export function newConnections(
         },
       ]
     })
-    .slice(0, MAX_NEW_CONNECTIONS)
+    .slice(0, limit)
 }
