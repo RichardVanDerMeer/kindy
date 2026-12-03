@@ -576,6 +576,16 @@ export default {
     hideNamesHint: 'Toont alleen het soort afspraak, zonder namen of plaatsen.',
     forcedHidden: 'Het appslot staat aan, dus de widget toont nooit namen.',
     addHint: 'Voeg de widget toe via je beginscherm: lang drukken → Widgets → Kindy.',
+    people: {
+      favorites: 'Favorieten',
+      circles: 'Kringen',
+      noFavorites: 'Markeer mensen met een ster om ze hier te zien.',
+      noCircles: 'Nog geen kringen.',
+      locked: 'Open Kindy: het appslot houdt namen van je beginscherm.',
+      choosePerson: 'Wie wil je op je beginscherm?',
+      search: 'Zoek een naam',
+      gone: 'Deze persoon staat niet meer in Kindy.',
+    },
     generic: {
       birthday: 'Verjaardag',
       wedding: 'Trouwdag',

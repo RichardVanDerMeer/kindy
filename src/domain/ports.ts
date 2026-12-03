@@ -1,4 +1,5 @@
 import type { DeviceCalendarEvent } from './calendar'
+import type { PeopleSnapshot } from './peopleWidget'
 import type { ComingUpSnapshot } from './widget'
 import type { ContactUpdate, RemoteContactFields } from './contactSync'
 import type {
@@ -178,6 +179,8 @@ export interface NotificationScheduler {
 /** Hands the home-screen widget its prepared, already privacy-filtered content. */
 export interface WidgetSnapshotWriter {
   writeComingUp(snapshot: ComingUpSnapshot): Promise<void>
+  /** Favourites, circles and single-person widgets, and the launcher search shortcuts. */
+  writePeople(snapshot: PeopleSnapshot): Promise<void>
 }
 
 /** A single Kindy backup in the user's own cloud storage (Google Drive app folder). */

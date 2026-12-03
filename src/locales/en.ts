@@ -575,6 +575,16 @@ export default {
     hideNamesHint: 'Shows only the kind of item, without names or places.',
     forcedHidden: 'The app lock is on, so the widget never shows names.',
     addHint: 'Add the widget from your home screen: long press → Widgets → Kindy.',
+    people: {
+      favorites: 'Favorites',
+      circles: 'Circles',
+      noFavorites: 'Star people to see them here.',
+      noCircles: 'No circles yet.',
+      locked: 'Open Kindy: the app lock keeps names off your home screen.',
+      choosePerson: 'Who do you want on your home screen?',
+      search: 'Search a name',
+      gone: 'This person is no longer in Kindy.',
+    },
     generic: {
       birthday: 'Birthday',
       wedding: 'Wedding day',

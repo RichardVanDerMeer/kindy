@@ -1,6 +1,5 @@
 package nl.richardvandermeer.kindy.widgets
 
-import androidx.glance.appwidget.updateAll
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -27,17 +26,36 @@ class KindyWidgetPlugin : Plugin() {
             return
         }
         ComingUpSnapshotStore(context).write(snapshot)
+        scope.launch { ComingUpWidget().refreshAll(context) }
+        call.resolve()
+    }
+
+    /**
+     * Stores the people snapshot, redraws the favourites, circles and person
+     * widgets, and refreshes the people offered in launcher search.
+     */
+    @PluginMethod
+    fun writePeople(call: PluginCall) {
+        val json = call.getString("snapshot")
+        if (json == null || json.length > MAX_PEOPLE_SNAPSHOT_LENGTH) {
+            call.reject("A people snapshot is required")
+            return
+        }
+        val snapshot = PeopleSnapshotStore.parse(json)
+        if (snapshot == null) {
+            call.reject("The people snapshot is not valid")
+            return
+        }
+        PeopleSnapshotStore(context).write(json)
         scope.launch {
-            try {
-                ComingUpWidget().updateAll(context)
-            } catch (error: Exception) {
-                // The widget redraws on its next update period.
-            }
+            listOf(FavoritesWidget(), CirclesWidget(), PersonWidget()).forEach { it.refreshAll(context) }
+            PeopleShortcuts.publish(context, snapshot)
         }
         call.resolve()
     }
 
     companion object {
         private const val MAX_SNAPSHOT_LENGTH = 100_000
+        private const val MAX_PEOPLE_SNAPSHOT_LENGTH = 1_500_000
     }
 }

@@ -7,4 +7,10 @@
     <string name="widget_coming_up_description">Upcoming birthdays, anniversaries and appointments</string>
     <string name="widget_open_app">Open Kindy to fill this widget</string>
     <string name="widget_favorites_description">Favorite people in Kindy</string>
+    <string name="widget_circles_description">Your circles in Kindy</string>
+    <string name="widget_person_description">One person close at hand, with their next date</string>
+    <string name="widget_coming_up_name">Coming up</string>
+    <string name="widget_favorites_name">Favorites</string>
+    <string name="widget_circles_name">Circles</string>
+    <string name="widget_person_name">Person</string>
 </resources>

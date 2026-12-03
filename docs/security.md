@@ -47,15 +47,29 @@ duplicate if that person already exists in Google without being linked.
 - The optional app lock uses biometrics or the device credential.
 - No analytics, no crash reporting, no logging of personal data.
 
-## Home-screen widget
+## Home-screen widgets and launcher search
 
-- The widget only reads a small snapshot the app prepares: dates, titles and
-  opaque person ids. No notes, numbers or addresses.
-- "Hide names" replaces titles with the kind of item and drops details and
-  places (test). **With the app lock on, names are always hidden**, because the
-  widget sits outside the lock.
-- Widget taps open `kindy://` links. Only `kindy://upcoming` and
-  `kindy://people/<id>` are accepted (test); the activity has no public
+- The widgets only read small snapshots the app prepares. "Coming up" gets
+  dates, titles and opaque person ids. Favourites, Circles and Person get
+  names, initials, circle names, the next date per person and web photo
+  addresses. No notes, numbers or addresses.
+- "Hide names" replaces titles in "Coming up" with the kind of item and drops
+  details and places (test).
+- **With the app lock on, no names leave the app.** "Coming up" hides names,
+  and the people snapshot is sent empty (test). The other widgets then only say
+  "open Kindy", and every person shortcut is removed from the launcher.
+  Shortcuts the user pinned are disabled.
+- Launcher search: up to about fifteen people (favourites first, then close
+  people, never the user or someone who died) are published as app shortcuts.
+  The launcher shows these in its search and in the menu of the Kindy icon.
+- Photos for widgets and shortcuts are only downloaded from `https` addresses,
+  at most 3 MB, and kept in the app's cache. Photos stored inside Kindy are
+  not shared.
+- Choosing the person for a Person widget happens in a small screen that, like
+  Kindy, blocks screenshots.
+- Widget and shortcut taps open `kindy://` links. Only `kindy://upcoming`,
+  `kindy://people`, `kindy://people/<id>`, `kindy://circles` and
+  `kindy://circles/<id>` are accepted (test). The main activity has no public
   `VIEW` intent filter.
 
 ## Web content inside the app
