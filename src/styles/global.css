@@ -261,6 +261,8 @@ h2 {
 
 .person-list {
   overflow: hidden;
+  /* Room for the avatar's ring, which sits just outside the circle */
+  padding-left: 4px;
 }
 
 .person-row {
@@ -384,6 +386,8 @@ h2 {
 
 .floating-action {
   position: fixed;
+  /* Above the sticky letter headings of the people list */
+  z-index: 5;
   right: max(calc((100vw - 540px) / 2 + 20px), 20px);
   bottom: calc(86px + env(safe-area-inset-bottom));
   display: flex;
@@ -4187,6 +4191,11 @@ button.contact-action {
 
 .agenda-date {
   width: 46px;
+}
+
+.agenda-date .agenda-date__year {
+  font-size: 0.62rem;
+  letter-spacing: 0.02em;
 }
 
 .agenda-date small {

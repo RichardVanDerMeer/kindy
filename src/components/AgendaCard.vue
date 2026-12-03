@@ -74,6 +74,8 @@ const text = computed(() => agendaCardText(props.item, people.value, t, locale.v
 const detail = computed(() => describeAgendaItem(props.item, people.value, t, locale.value).detail)
 
 const date = computed(() => new Date(`${props.item.date}T12:00:00`))
+/** A date in another year than this one (e.g. coming up in January) also shows its year. */
+const otherYear = computed(() => date.value.getFullYear() !== new Date().getFullYear())
 /** Above the day number: today, tomorrow, or the short weekday. */
 const dayLabel = computed(() => {
   const days = props.item.daysFromToday
@@ -169,6 +171,7 @@ function open(): void {
           <small>{{ dayLabel }}</small>
           <strong>{{ new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date) }}</strong>
           <span>{{ new Intl.DateTimeFormat(locale, { month: 'short' }).format(date) }}</span>
+          <span v-if="otherYear" class="agenda-date__year">{{ date.getFullYear() }}</span>
         </span>
         <span class="agenda-card__visual" :class="{ 'agenda-card__visual--pair': couple }">
           <span v-if="couple" class="avatar-pair">
