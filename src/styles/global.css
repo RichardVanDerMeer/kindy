@@ -2774,9 +2774,17 @@ button.connection-person:focus-visible {
   box-shadow: inset 0 0 0 1px rgba(124, 77, 255, 0.3);
 }
 
+/* One row that scrolls sideways, so many circles keep the header short. */
 .profile-circles {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  margin-right: calc(var(--space-4) * -1);
+  padding-right: var(--space-4);
   padding-bottom: 0;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+
+.profile-circles > * {
+  flex: 0 0 auto;
 }
 
 .chip--add {
