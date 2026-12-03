@@ -8,10 +8,8 @@ export default {
     upcoming: 'Upcoming',
   },
   me: {
-    menu: 'Your menu',
     you: 'You',
     myProfile: 'My profile',
-    viewProfile: 'You · View your profile',
     settings: 'Settings',
     notSet: 'Who are you?',
     notSetHint: 'Open your own profile and mark it as “This is me”.',

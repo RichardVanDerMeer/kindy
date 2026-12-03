@@ -8,10 +8,8 @@ export default {
     upcoming: 'Binnenkort',
   },
   me: {
-    menu: 'Jouw menu',
     you: 'Jij',
     myProfile: 'Mijn profiel',
-    viewProfile: 'Jij · Bekijk je profiel',
     settings: 'Instellingen',
     notSet: 'Wie ben jij?',
     notSetHint: 'Open je eigen profiel en markeer het als “Dit ben ik”.',
