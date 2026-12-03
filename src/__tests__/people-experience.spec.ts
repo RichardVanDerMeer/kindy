@@ -104,6 +104,9 @@ describe('agenda', () => {
       'birthday',
       'memorial',
     ])
+    // The death day says how old Henk became; his birthday keeps "would have been".
+    expect(agenda[0]?.ageAtDeath).toBe(75)
+    expect(agenda[2]?.ageAtDeath).toBeUndefined()
   })
 
   it('adds work anniversaries for milestones while the job lasts', () => {

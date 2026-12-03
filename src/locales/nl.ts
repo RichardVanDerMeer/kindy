@@ -262,6 +262,7 @@ export default {
     markOpen: 'Memo weer openzetten',
     doneLabel: 'Afgerond',
     yearsUnit: 'jaar | jaar',
+    diedAtAge: 'Op {count}-jarige leeftijd overleden',
     hideEarlier: 'Eerder deze week verbergen',
     daysAgo: '{count} dagen geleden',
     inDays: 'over {count} dagen',

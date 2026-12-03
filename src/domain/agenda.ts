@@ -1,3 +1,4 @@
+import { ageBetween } from './dates'
 import { jobsOf } from './jobs'
 import { effectiveEvents } from './events'
 import { divorceEnding } from './marriage'
@@ -41,6 +42,8 @@ export interface AgendaItem {
   personIds: EntityId[]
   /** Age, years married, years at a job (12.5 included) or years since, when known. */
   years?: number
+  /** On a death day: how old the person was when they died, when both dates are known. */
+  ageAtDeath?: number
   /** A memo that was ticked off: still shown, marked as done. */
   done?: boolean
   /** Title for custom events, reminders and appointments; the employer for a work anniversary. */
@@ -260,6 +263,19 @@ export function buildAgenda(
       startsAt: link.allDay ? undefined : link.startsAt,
       location: link.location,
     })
+  }
+
+  // A death day also says how old the person became, as a birthday says their age.
+  const peopleById = new Map(data.people.map((person) => [person.id, person]))
+  for (const item of items) {
+    if (item.kind !== 'memorial-death' || item.personIds.length !== 1) continue
+    const person = peopleById.get(item.personIds[0] ?? '')
+    if (!person?.birthDate) continue
+    const [year = 0, month = 0, day = 0] = item.date.split('-').map(Number)
+    const deathDate =
+      person.deathDate ?? (item.years ? { year: year - item.years, month, day } : undefined)
+    const age = deathDate ? ageBetween(person.birthDate, deathDate) : null
+    if (age !== null) item.ageAtDeath = age
   }
 
   return items.sort(

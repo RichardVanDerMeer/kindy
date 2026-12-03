@@ -261,6 +261,7 @@ export default {
     markOpen: 'Reopen memo',
     doneLabel: 'Done',
     yearsUnit: 'year | years',
+    diedAtAge: 'Died at the age of {count}',
     hideEarlier: 'Hide earlier this week',
     daysAgo: '{count} days ago',
     inDays: 'in {count} days',

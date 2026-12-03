@@ -111,12 +111,23 @@ const isMemorial = computed(() => props.item.kind.startsWith('memorial'))
 /** Celebrations show their number in a circle: the age, years married or years at work. */
 const milestone = computed(() => {
   const { kind, years } = props.item
+  // A death day shows the age the person reached, as a birthday shows their age.
+  if (kind === 'memorial-death') return props.item.ageAtDeath ? 'memorial' : undefined
   if (!years) return undefined
   if (kind === 'birthday') return 'birthday'
   if (kind === 'wedding-anniversary' || kind === 'anniversary') return 'wedding'
   if (kind === 'work-anniversary') return 'work'
   return undefined
 })
+/** The number in the circle: years for celebrations, the age reached on a death day. */
+const milestoneYears = computed(() =>
+  props.item.kind === 'memorial-death' ? props.item.ageAtDeath : props.item.years,
+)
+const milestoneLabel = computed(() =>
+  props.item.kind === 'memorial-death' && props.item.ageAtDeath
+    ? t('upcoming.diedAtAge', { count: props.item.ageAtDeath })
+    : detail.value,
+)
 /** Today's celebrations get a festive card; a day of remembrance a quiet one. */
 const mood = computed(() => {
   if (props.item.daysFromToday !== 0) return undefined
@@ -229,14 +240,15 @@ function open(): void {
         <span class="gift-action__count">{{ openWishes }}</span>
       </RouterLink>
       <span
-        v-if="milestone && item.years"
+        v-if="milestone && milestoneYears"
         class="milestone"
         :class="[`milestone--${milestone}`, { 'milestone--today': item.daysFromToday === 0 }]"
         role="img"
-        :aria-label="detail"
+        :aria-label="milestoneLabel"
+        :title="milestoneLabel"
       >
-        <strong>{{ yearsText(item.years) }}</strong>
-        <small>{{ t('upcoming.yearsUnit', Math.ceil(item.years)) }}</small>
+        <strong>{{ yearsText(milestoneYears) }}</strong>
+        <small>{{ t('upcoming.yearsUnit', Math.ceil(milestoneYears)) }}</small>
       </span>
       <button
         v-if="item.kind === 'reminder'"
