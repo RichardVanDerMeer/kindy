@@ -2327,13 +2327,34 @@ button.connection-person:focus-visible {
   object-fit: cover;
 }
 
-/* Keeps text readable on any picture: a light scrim behind the lower half. */
+/*
+ * Keeps text readable on any picture, light or busy: a dark scrim rises behind
+ * the lower part and the text there turns white.
+ */
 .circle-card--image::after {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, rgba(255, 253, 253, 0) 35%, rgba(255, 253, 253, 0.88) 88%);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 8, 48, 0) 25%,
+    rgba(20, 8, 48, 0.45) 55%,
+    rgba(20, 8, 48, 0.82) 100%
+  );
   content: '';
+}
+
+.circle-card--image .circle-card__body h2,
+.circle-card--image .circle-card__body p,
+.circle-card--image .circle-hero__copy h1,
+.circle-card--image .circle-hero__copy p {
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(20, 8, 48, 0.55);
+}
+
+.circle-card--image .circle-card__body p,
+.circle-card--image .circle-hero__copy p {
+  color: rgba(255, 255, 255, 0.88);
 }
 
 .circle-card__open {
