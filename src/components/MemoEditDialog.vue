@@ -57,7 +57,13 @@ async function remove(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="occurrenceId" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog dialog--scroll" role="dialog" aria-modal="true" @submit.prevent="save">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="save"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ $t('editors.memoTitle') }}</h2>
         <label class="field">

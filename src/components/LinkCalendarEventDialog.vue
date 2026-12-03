@@ -104,7 +104,12 @@ async function save(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <div class="dialog dialog--scroll" role="dialog" aria-modal="true">
+      <div
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
 
         <template v-if="chosen">

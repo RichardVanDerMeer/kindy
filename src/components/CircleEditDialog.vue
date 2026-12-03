@@ -73,7 +73,13 @@ function submit(): void {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog dialog--scroll" role="dialog" aria-modal="true" @submit.prevent="submit">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="submit"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ circle ? $t('circles.edit') : $t('circles.add') }}</h2>
 

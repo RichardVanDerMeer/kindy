@@ -225,6 +225,7 @@ function submit(): void {
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
       <form
+        v-swipe-dismiss="() => emit('close')"
         class="dialog dialog--scroll connection-dialog"
         role="dialog"
         aria-modal="true"

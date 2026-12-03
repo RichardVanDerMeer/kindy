@@ -19,7 +19,7 @@ const SETTLE_MS = 200
  * `v-swipe-dismiss="close"` on a bottom sheet: dragging it down moves it with
  * the finger, and letting go far or fast enough slides it away and closes it.
  * A short drag springs back. A sheet that scrolls only starts the drag from its
- * top, so its content can still be scrolled.
+ * handle and title, so its content can still be scrolled.
  */
 export const vSwipeDismiss: Directive<SwipeDismissElement, Handler> = {
   mounted(sheet, binding) {
@@ -46,8 +46,14 @@ export const vSwipeDismiss: Directive<SwipeDismissElement, Handler> = {
 
     const down = (event: PointerEvent) => {
       if (event.button > 0 || pointerId !== undefined) return
-      if (sheet.scrollTop > 0) return
-      if ((event.target as Element).closest('input, textarea, select')) return
+      const target = event.target as Element
+      // Fields, and areas that drag something of their own (a photo to crop).
+      if (target.closest('input, textarea, select, [data-no-swipe-dismiss]')) return
+      // Scrolled content first scrolls back up before the sheet can be pulled down.
+      for (let node: Element | null = target; node && node !== sheet.parentElement;) {
+        if (node.scrollTop > 0) return
+        node = node.parentElement
+      }
       pointerId = event.pointerId
       startY = event.clientY
       startTime = event.timeStamp
@@ -76,7 +82,13 @@ export const vSwipeDismiss: Directive<SwipeDismissElement, Handler> = {
       const speed = offset / Math.max(1, event.timeStamp - startTime)
       if (offset > Math.min(120, sheet.offsetHeight * 0.3) || speed > FLICK_SPEED) {
         place(sheet.offsetHeight + 40, true)
-        setTimeout(() => sheet._swipeDismiss?.handler(), SETTLE_MS)
+        setTimeout(() => {
+          sheet._swipeDismiss?.handler()
+          // A sheet that may not close right now (still saving) comes back.
+          setTimeout(() => {
+            if (sheet.isConnected) place(0, true)
+          }, 60)
+        }, SETTLE_MS)
       } else {
         place(0, true)
       }

@@ -107,7 +107,13 @@ async function unlink(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="link" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog dialog--scroll" role="dialog" aria-modal="true" @submit.prevent="save">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="save"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ $t('editors.appointmentTitle') }}</h2>
 

@@ -67,7 +67,12 @@ async function link(event: DeviceCalendarEvent): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="personId" class="dialog-backdrop" @click.self="emit('close')">
-      <div class="dialog dialog--scroll" role="dialog" aria-modal="true">
+      <div
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>
           {{ $t('editors.linkTitle', { name: person?.givenName ?? person?.displayName ?? '' }) }}

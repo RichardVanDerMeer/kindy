@@ -46,7 +46,12 @@ async function confirm(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="!busy && emit('close')">
-      <section class="dialog" role="alertdialog" aria-modal="true">
+      <section
+        v-swipe-dismiss="() => !busy && emit('close')"
+        class="dialog"
+        role="alertdialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <template v-if="mode === 'disconnect'">
           <h2>{{ t('account.disconnectTitle', { email: store.account?.email }) }}</h2>

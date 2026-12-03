@@ -40,7 +40,13 @@ function submit(): void {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog" role="dialog" aria-modal="true" @submit.prevent="submit">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="submit"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ wish ? $t('wishes.edit') : $t('wishes.add') }}</h2>
         <label class="field">

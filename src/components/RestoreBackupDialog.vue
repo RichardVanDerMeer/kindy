@@ -63,7 +63,13 @@ function formatDate(value: number): string {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <div class="dialog" role="dialog" aria-modal="true" aria-live="polite">
+      <div
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-live="polite"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ $t('backup.restoreTitle') }}</h2>
 
