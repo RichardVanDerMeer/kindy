@@ -19,8 +19,10 @@ import {
 } from '@/domain/agenda'
 import { useKindyStore } from '@/stores/kindy'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useToastStore } from '@/stores/toast'
 
 const store = useKindyStore()
+const toast = useToastStore()
 const preferences = usePreferencesStore()
 const { t, locale } = useI18n()
 
@@ -37,6 +39,7 @@ async function save(draft: AgendaDraft): Promise<void> {
   try {
     await store.addFromDraft(draft)
     showAdd.value = false
+    toast.show(t('feedback.dateAdded'))
   } catch {
     addError.value = t('agendaAdd.appointment.failed')
   }

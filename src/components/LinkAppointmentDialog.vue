@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { CalendarClock, CalendarPlus, Check, Search } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import LoadingState from '@/components/LoadingState.vue'
 import { sameOccurrence, type DeviceCalendarEvent } from '@/domain/calendar'
 import { normalizeText } from '@/domain/duplicates'
 import { useKindyStore } from '@/stores/kindy'
@@ -111,7 +112,11 @@ async function link(event: DeviceCalendarEvent): Promise<void> {
                 <Check :size="12" /> {{ $t('editors.linked') }}
               </span>
             </button>
-            <p v-if="!upcoming.length" class="muted">{{ $t('editors.noAppointments') }}</p>
+            <LoadingState
+              v-if="!upcoming.length && store.calendarLoading && !query"
+              :label="$t('calendar.loading')"
+            />
+            <p v-else-if="!upcoming.length" class="muted">{{ $t('editors.noAppointments') }}</p>
           </div>
         </template>
 

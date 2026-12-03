@@ -3446,6 +3446,41 @@ button.section-link {
   border-radius: var(--radius-large);
   object-fit: contain;
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.45);
+  transition: opacity 200ms ease;
+}
+
+.photo-viewer__image--loading {
+  opacity: 0;
+}
+
+.photo-viewer__loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -21px 0 0 -21px;
+  border-color: rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+}
+
+/* Content on its way inside a card or list: a small spinner and a line */
+.loading-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.loading-state p {
+  margin: 0;
+}
+
+.loading-orbit--small {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-width: 3px;
 }
 
 .photo-viewer__close {

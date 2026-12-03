@@ -18,6 +18,8 @@ interface AsyncElement extends HTMLElement {
 export const vAsyncClick: Directive<AsyncElement, Handler> = {
   mounted(element, binding) {
     element._asyncHandler = binding.value
+    // The document-wide busy handling leaves this button to the directive.
+    element.setAttribute('data-async-click', '')
     element._asyncListener = async (event) => {
       if (element.getAttribute('aria-busy') === 'true') return
       const result = element._asyncHandler?.(event)

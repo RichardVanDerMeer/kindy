@@ -4,12 +4,14 @@ import { CalendarClock, Info, Unlink } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import { useKindyStore } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 import PersonPicker from './PersonPicker.vue'
 
 const props = defineProps<{ linkId?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useKindyStore()
+const toast = useToastStore()
 const { t, locale } = useI18n()
 
 const title = ref('')
@@ -92,6 +94,7 @@ async function save(): Promise<void> {
       personIds: [...personIds.value],
     })
     emit('close')
+    toast.show(t('feedback.appointmentSaved'))
   } catch {
     error.value = t('editors.appointmentFailed')
   }
@@ -101,6 +104,7 @@ async function unlink(): Promise<void> {
   if (!props.linkId) return
   await store.unlinkCalendarEvent(props.linkId)
   emit('close')
+  toast.show(t('feedback.appointmentUnlinked'))
 }
 </script>
 

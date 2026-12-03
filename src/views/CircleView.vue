@@ -81,11 +81,13 @@ function openMembers(): void {
 async function saveMembers(): Promise<void> {
   await store.setCircleMembers(props.id, memberSelection.value)
   showMembers.value = false
+  toast.show(t('feedback.membersSaved'))
 }
 
 async function saveCircle(updated: Circle): Promise<void> {
   await store.saveCircle(updated)
   showEditor.value = false
+  toast.show(t('feedback.circleSaved'))
 }
 </script>
 

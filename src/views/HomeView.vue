@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 
 import AgendaCard from '@/components/AgendaCard.vue'
 import CircleCard from '@/components/CircleCard.vue'
+import LoadingState from '@/components/LoadingState.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import RestoreBackupDialog from '@/components/RestoreBackupDialog.vue'
 import ViewHeader from '@/components/ViewHeader.vue'
@@ -25,8 +26,23 @@ const query = ref('')
 const results = ref<Person[]>([])
 const showRestore = ref(false)
 
+/** True while a search runs; only the latest search may fill the results. */
+const searching = ref(false)
+let searchRun = 0
 watch(query, async (value) => {
-  results.value = value.trim() ? await store.search(value) : []
+  const run = ++searchRun
+  if (!value.trim()) {
+    results.value = []
+    searching.value = false
+    return
+  }
+  searching.value = true
+  try {
+    const found = await store.search(value)
+    if (run === searchRun) results.value = found
+  } finally {
+    if (run === searchRun) searching.value = false
+  }
 })
 
 const greeting = computed(() => {
@@ -101,6 +117,7 @@ function subtitle(person: Person): string {
             <ChevronRight :size="21" />
           </button>
         </div>
+        <LoadingState v-else-if="searching" :label="$t('search.searching')" />
         <p v-else class="empty-copy">{{ $t('search.noResults') }}</p>
       </section>
     </template>

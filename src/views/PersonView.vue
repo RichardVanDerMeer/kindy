@@ -165,6 +165,7 @@ async function removeNote(noteId: string): Promise<void> {
   }
   confirmingNote.value = undefined
   await store.removeNote(noteId)
+  toast.show(t('feedback.noteRemoved'))
 }
 const showEdit = ref(false)
 const showCover = ref(false)
@@ -172,6 +173,7 @@ const showCover = ref(false)
 async function chooseCover(coverRef: string | undefined): Promise<void> {
   showCover.value = false
   await store.setCover(props.id, coverRef)
+  toast.show(t('feedback.coverSaved'))
 }
 const showAddDate = ref(false)
 const addDateError = ref<string>()
@@ -422,6 +424,7 @@ async function removeTimelineEvent(entry: TimelineEntry): Promise<void> {
   }
   confirmingRemoval.value = undefined
   await store.removeEvent(entry.id)
+  toast.show(t('feedback.dateRemoved'))
 }
 
 async function addDate(draft: AgendaDraft): Promise<void> {
@@ -429,6 +432,7 @@ async function addDate(draft: AgendaDraft): Promise<void> {
   try {
     await store.addFromDraft(draft)
     showAddDate.value = false
+    toast.show(t('feedback.dateAdded'))
   } catch {
     addDateError.value = t('agendaAdd.appointment.failed')
   }
@@ -515,6 +519,7 @@ function timelinePeople(entry: TimelineEntry): Person[] {
 async function saveCircles(circleIds: string[]): Promise<void> {
   await store.setPersonCircles(props.id, circleIds)
   showCirclePicker.value = false
+  toast.show(t('feedback.circlesSaved'))
 }
 
 function openAddConnection(): void {
@@ -553,6 +558,7 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
   if (editingNote.value) await store.updateNote(editingNote.value.id, input)
   else await store.addNote({ personIds: [props.id], ...input })
   closeNoteDialog()
+  toast.show(t('feedback.noteSaved'))
 }
 </script>
 

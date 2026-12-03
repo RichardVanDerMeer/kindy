@@ -10,10 +10,18 @@ const emit = defineEmits<{ close: [] }>()
 
 /** The larger copy, or the photo as stored when that copy cannot load. */
 const failedLarge = ref(false)
+/** The large copy can take a moment over the network; a spinner shows until it is there. */
+const loaded = ref(false)
 const src = computed(() => {
   if (!props.photoRef) return undefined
   return failedLarge.value ? props.photoRef : largePhotoUrl(props.photoRef)
 })
+
+/** Falls back to the stored photo once; if that fails too, stop waiting. */
+function onError(): void {
+  if (failedLarge.value) loaded.value = true
+  else failedLarge.value = true
+}
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') emit('close')
@@ -23,6 +31,7 @@ watch(
   () => props.photoRef,
   (photo) => {
     failedLarge.value = false
+    loaded.value = false
     if (photo) document.addEventListener('keydown', onKeydown)
     else document.removeEventListener('keydown', onKeydown)
   },
@@ -45,7 +54,15 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
       <button class="icon-button photo-viewer__close" :aria-label="$t('common.close')">
         <X :size="24" />
       </button>
-      <img class="photo-viewer__image" :src="src" :alt="name" @error="failedLarge = true" />
+      <span v-if="!loaded" class="loading-orbit photo-viewer__loading" role="status"></span>
+      <img
+        class="photo-viewer__image"
+        :class="{ 'photo-viewer__image--loading': !loaded }"
+        :src="src"
+        :alt="name"
+        @load="loaded = true"
+        @error="onError"
+      />
     </div>
   </Teleport>
 </template>

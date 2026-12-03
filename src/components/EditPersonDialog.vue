@@ -7,17 +7,21 @@ import type { PartialDate, Person } from '@/domain/model'
 import { jobsOf } from '@/domain/jobs'
 import { isSocialPlatform, socialPlatforms } from '@/domain/social'
 import { useKindyStore, type PersonEdit } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 import LabelledListInput from './LabelledListInput.vue'
 import PhotoCropDialog from './PhotoCropDialog.vue'
 import PartialDateInput from './PartialDateInput.vue'
 import PersonAvatar from './PersonAvatar.vue'
 import SocialIcon from './SocialIcon.vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ open: boolean; person: Person }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 const store = useKindyStore()
+const toast = useToastStore()
+const { t } = useI18n()
 const draft = ref<PersonEdit>(fromPerson())
 const birthDate = ref<PartialDate>()
 const deathDate = ref<PartialDate>()
@@ -122,6 +126,7 @@ async function submit(): Promise<void> {
     { syncToGoogle: linked.value },
   )
   emit('saved')
+  toast.show(t('feedback.personSaved'))
 }
 </script>
 

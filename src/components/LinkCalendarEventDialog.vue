@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ArrowLeft, CalendarClock, Check, Search } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import LoadingState from '@/components/LoadingState.vue'
 import { fromDateCalendar, sameOccurrence, type DeviceCalendarEvent } from '@/domain/calendar'
 import { normalizeText } from '@/domain/duplicates'
 import { useKindyStore } from '@/stores/kindy'
@@ -186,7 +187,11 @@ async function save(): Promise<void> {
                   </span>
                 </button>
               </template>
-              <p v-if="!events.length" class="muted">{{ t('editors.noAppointments') }}</p>
+              <LoadingState
+                v-if="!events.length && store.calendarLoading"
+                :label="t('calendar.loading')"
+              />
+              <p v-else-if="!events.length" class="muted">{{ t('editors.noAppointments') }}</p>
             </div>
           </template>
           <div class="dialog__actions">

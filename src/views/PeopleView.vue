@@ -37,10 +37,14 @@ const showGoogleContacts = ref(route.query.import === 'google')
 
 /** Same search as on the start page: names, details, notes and circles. */
 const matchingIds = ref<Set<string>>()
+let searchRun = 0
 watch(query, async (value) => {
-  matchingIds.value = value.trim()
+  const run = ++searchRun
+  const ids = value.trim()
     ? new Set((await store.search(value)).map((person) => person.id))
     : undefined
+  // Only the latest search counts; an earlier, slower one must not overwrite it.
+  if (run === searchRun) matchingIds.value = ids
 })
 
 const filteredPeople = computed(() => {
@@ -97,6 +101,7 @@ function personSubtitle(person: Person): string {
 async function addPerson(input: { givenName: string; familyName?: string }): Promise<void> {
   const person = await store.addPerson(input)
   showAddPerson.value = false
+  toast.show(t('feedback.personAdded', { name: person.displayName }))
   await router.push({ name: 'person', params: { id: person.id } })
 }
 

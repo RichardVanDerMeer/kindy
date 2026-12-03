@@ -5,11 +5,15 @@ import { ChevronDown, ExternalLink, Gift, Plus } from '@lucide/vue'
 import { safeWebUrl } from '@/domain/links'
 import type { WishItem } from '@/domain/model'
 import { useKindyStore } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 import WishDialog from './WishDialog.vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ personId: string }>()
 const store = useKindyStore()
+const toast = useToastStore()
+const { t } = useI18n()
 const editing = ref<WishItem>()
 const showDialog = ref(false)
 const showGiven = ref(false)
@@ -31,10 +35,14 @@ function open(wish?: WishItem): void {
 async function save(input: Pick<WishItem, 'title' | 'url' | 'note' | 'status'>): Promise<void> {
   await store.saveWish({ ...input, id: editing.value?.id, personId: props.personId })
   showDialog.value = false
+  toast.show(t('feedback.wishSaved'))
 }
 
 async function remove(): Promise<void> {
-  if (editing.value) await store.removeWish(editing.value.id)
+  if (editing.value) {
+    await store.removeWish(editing.value.id)
+    toast.show(t('feedback.wishRemoved'))
+  }
   showDialog.value = false
 }
 

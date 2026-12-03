@@ -2,14 +2,18 @@
 import { computed, ref } from 'vue'
 import { Plus } from '@lucide/vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 
 import CircleCard from '@/components/CircleCard.vue'
 import CircleEditDialog from '@/components/CircleEditDialog.vue'
 import ViewHeader from '@/components/ViewHeader.vue'
 import type { Circle } from '@/domain/model'
 import { useKindyStore } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 const store = useKindyStore()
+const toast = useToastStore()
+const { t } = useI18n()
 const router = useRouter()
 const editing = ref<Circle>()
 const showEditor = ref(false)
@@ -27,6 +31,7 @@ function edit(circle?: Circle): void {
 async function save(circle: Circle): Promise<void> {
   await store.saveCircle(circle)
   showEditor.value = false
+  toast.show(t('feedback.circleSaved'))
 }
 </script>
 

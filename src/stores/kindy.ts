@@ -259,6 +259,8 @@ export const useKindyStore = defineStore('kindy', () => {
   let backupTimer: ReturnType<typeof setTimeout> | undefined
   const calendarPermission = ref<CalendarPermission>('prompt')
   const calendarEvents = ref<DeviceCalendarEvent[]>([])
+  /** True while the phone's calendar is being read. */
+  const calendarLoading = ref(false)
   const calendars = ref<DeviceCalendar[]>([])
   const defaultCalendarId = ref(readDefaultCalendar())
   const calendarPromptDismissed = ref(readCalendarPromptDismissed())
@@ -1204,6 +1206,7 @@ export const useKindyStore = defineStore('kindy', () => {
    */
   async function refreshCalendar(): Promise<void> {
     const gateway = getDeviceCalendarGateway()
+    calendarLoading.value = true
     try {
       calendarPermission.value = await gateway.permission()
       if (calendarPermission.value !== 'granted') return
@@ -1231,6 +1234,8 @@ export const useKindyStore = defineStore('kindy', () => {
       }
     } catch {
       // Calendar access is optional; Kindy keeps working without it.
+    } finally {
+      calendarLoading.value = false
     }
   }
 
@@ -1611,6 +1616,7 @@ export const useKindyStore = defineStore('kindy', () => {
     backupState,
     calendarPermission,
     calendarEvents,
+    calendarLoading,
     calendars,
     defaultCalendarId,
     calendarSuggestions,
