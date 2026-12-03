@@ -4544,6 +4544,11 @@ button.contact-action {
   user-select: none;
 }
 
+/* Holding a photo would start dragging it instead of the long press. */
+.long-pressable img {
+  -webkit-user-drag: none;
+}
+
 .quick-actions__header {
   display: flex;
   align-items: center;
