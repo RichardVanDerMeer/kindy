@@ -28,6 +28,11 @@ export default {
     noUpcoming: 'Nothing in the coming two weeks.',
     noFavoriteCircles: 'Star a circle to keep it here.',
     noFavoritePeople: 'Star people to keep them close.',
+    bestFriends: 'Best friends',
+    newConnections: 'New connections',
+    connectionOf: '{role} of {name}',
+    connectionOfYou: '{role} of yours',
+    connectedWith: 'Connected with {name}',
     results: 'Results',
     connectTitle: 'Connect Google Contacts',
     connectText:

@@ -1,7 +1,7 @@
 import type { capSQLiteVersionUpgrade } from '@capacitor-community/sqlite'
 
 export const DATABASE_NAME = 'kindy'
-export const DATABASE_VERSION = 9
+export const DATABASE_VERSION = 10
 
 const migrationOne = `
 PRAGMA foreign_keys = ON;
@@ -286,6 +286,10 @@ const migrationNine = `
 ALTER TABLE people ADD COLUMN cover_ref TEXT;
 `
 
+const migrationTen = `
+ALTER TABLE relationships ADD COLUMN created_at INTEGER;
+`
+
 /**
  * Splits a migration into single statements. On Android the SQLite plugin
  * passes each entry to `execSQL`, which runs only the first statement of a
@@ -310,6 +314,7 @@ const versions: Array<[number, string]> = [
   [7, migrationSeven],
   [8, migrationEight],
   [9, migrationNine],
+  [10, migrationTen],
 ]
 
 export const migrations: capSQLiteVersionUpgrade[] = versions.map(([toVersion, sql]) => ({

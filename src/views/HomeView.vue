@@ -9,6 +9,7 @@ import CircleCard from '@/components/CircleCard.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import RestoreBackupDialog from '@/components/RestoreBackupDialog.vue'
 import ViewHeader from '@/components/ViewHeader.vue'
+import { bestFriends, newConnections, type NewConnection } from '@/domain/homeHighlights'
 import type { Person } from '@/domain/model'
 import { matchesAudience } from '@/domain/agenda'
 import { useKindyStore } from '@/stores/kindy'
@@ -52,6 +53,23 @@ function favoriteName(person: Person): string {
   )
   const initial = person.familyName?.trim().split(/\s+/).at(-1)?.charAt(0)
   return shared && initial ? `${first} ${initial}.` : first
+}
+
+const friends = computed(() =>
+  bestFriends(store.people, store.data?.relationships ?? []).filter((person) => !person.isSelf),
+)
+const recentConnections = computed(() =>
+  newConnections(store.people, store.data?.relationships ?? [], Date.now()),
+)
+
+/** "Best friend of Emma", or "of you" when the connection is the user's own. */
+function connectionLine(connection: NewConnection): string {
+  const role = connection.label ?? (connection.role ? t(`roles.${connection.role}`) : undefined)
+  const name = connection.subject.givenName ?? connection.subject.displayName
+  if (!role) return t('home.connectedWith', { name })
+  return connection.subject.isSelf
+    ? t('home.connectionOfYou', { role })
+    : t('home.connectionOf', { role, name })
 }
 
 function subtitle(person: Person): string {
@@ -133,6 +151,55 @@ function subtitle(person: Person): string {
           <AgendaCard v-for="item in upcoming" :key="item.id" :item="item" compact />
         </div>
         <p v-else class="empty-copy card">{{ $t('home.noUpcoming') }}</p>
+      </section>
+
+      <section v-if="friends.length" class="home-section">
+        <header class="section-header">
+          <h2 class="section-title">{{ $t('home.bestFriends') }}</h2>
+        </header>
+        <div class="favorite-grid">
+          <button
+            v-for="person in friends"
+            :key="person.id"
+            v-long-press="() => quick.open(person.id)"
+            class="favorite-person"
+            @click="router.push(`/people/${person.id}`)"
+          >
+            <PersonAvatar
+              :name="person.displayName"
+              :photo-ref="person.photoRef"
+              :deceased="person.isDeceased"
+              size="medium"
+            />
+            <span>{{ person.givenName ?? person.displayName }}</span>
+          </button>
+        </div>
+      </section>
+
+      <section v-if="recentConnections.length" class="home-section">
+        <header class="section-header">
+          <h2 class="section-title">{{ $t('home.newConnections') }}</h2>
+        </header>
+        <div class="person-list card">
+          <button
+            v-for="connection in recentConnections"
+            :key="connection.id"
+            v-long-press="() => quick.open(connection.other.id)"
+            class="person-row person-row--button"
+            @click="router.push(`/people/${connection.other.id}`)"
+          >
+            <PersonAvatar
+              :name="connection.other.displayName"
+              :photo-ref="connection.other.photoRef"
+              :deceased="connection.other.isDeceased"
+            />
+            <span class="person-row__copy">
+              <strong>{{ connection.other.displayName }}</strong>
+              <span>{{ connectionLine(connection) }}</span>
+            </span>
+            <ChevronRight :size="21" />
+          </button>
+        </div>
       </section>
 
       <section class="home-section">

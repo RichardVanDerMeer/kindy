@@ -28,6 +28,11 @@ export default {
     noUpcoming: 'Niets in de komende twee weken.',
     noFavoriteCircles: 'Geef een kring een ster om hem hier te bewaren.',
     noFavoritePeople: 'Geef mensen een ster om ze dichtbij te houden.',
+    bestFriends: 'Beste vrienden',
+    newConnections: 'Nieuwe connecties',
+    connectionOf: '{role} van {name}',
+    connectionOfYou: '{role} van jou',
+    connectedWith: 'Verbonden met {name}',
     results: 'Resultaten',
     connectTitle: 'Verbind Google Contacts',
     connectText:

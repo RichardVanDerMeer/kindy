@@ -299,6 +299,7 @@ export class SqliteKindyRepository implements KindyRepository {
       startedOn: optionalString(row.started_on),
       endedOn: optionalString(row.ended_on),
       note: optionalString(row.note),
+      createdAt: optionalNumber(row.created_at),
     }))
 
     const notes: Note[] = rows(noteRows).map((row) => ({
@@ -460,7 +461,7 @@ export class SqliteKindyRepository implements KindyRepository {
       for (const relationship of data.relationships) {
         this.add(
           set,
-          'INSERT INTO relationships(id,from_person_id,to_person_id,type,custom_label,from_person_label,to_person_label,from_person_role,to_person_role,started_on,ended_on,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+          'INSERT INTO relationships(id,from_person_id,to_person_id,type,custom_label,from_person_label,to_person_label,from_person_role,to_person_role,started_on,ended_on,note,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [
             relationship.id,
             relationship.fromPersonId,
@@ -474,6 +475,7 @@ export class SqliteKindyRepository implements KindyRepository {
             relationship.startedOn ?? null,
             relationship.endedOn ?? null,
             relationship.note ?? null,
+            relationship.createdAt ?? null,
           ],
         )
       }

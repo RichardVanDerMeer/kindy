@@ -801,9 +801,10 @@ export const useKindyStore = defineStore('kindy', () => {
     role: RelationshipRole,
   ): Promise<void> {
     await mutate((draft) => {
-      draft.relationships.push(
-        createConnection(crypto.randomUUID(), subjectId, otherId, role, draft.relationships),
-      )
+      draft.relationships.push({
+        ...createConnection(crypto.randomUUID(), subjectId, otherId, role, draft.relationships),
+        createdAt: Date.now(),
+      })
     })
   }
 
@@ -821,9 +822,10 @@ export const useKindyStore = defineStore('kindy', () => {
     await mutate((draft) => {
       const link = (from: string, to: string, role: RelationshipRole): boolean => {
         try {
-          draft.relationships.push(
-            createConnection(crypto.randomUUID(), from, to, role, draft.relationships),
-          )
+          draft.relationships.push({
+            ...createConnection(crypto.randomUUID(), from, to, role, draft.relationships),
+            createdAt: Date.now(),
+          })
           return true
         } catch {
           return false
