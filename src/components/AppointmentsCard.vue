@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarClock, CalendarPlus, Link2, Pencil } from '@lucide/vue'
+import { CalendarClock, CalendarPlus, ChevronRight, Link2 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import type { CalendarLink } from '@/domain/model'
@@ -71,13 +71,13 @@ async function plan(draft: AgendaDraft): Promise<void> {
       v-for="link in appointments"
       :key="link.id"
       class="appointment-row appointment-row--button"
-      @click="editors.editAppointment(link.id)"
+      @click="editors.viewAppointment(link.id)"
     >
       <span class="appointment-row__copy">
         <strong>{{ link.title }}</strong>
         <small>{{ [when(link), link.location].filter(Boolean).join(' · ') }}</small>
       </span>
-      <Pencil :size="16" aria-hidden="true" />
+      <ChevronRight :size="18" aria-hidden="true" />
     </button>
     <CalendarSuggestions :person-id="personId" />
     <AddAgendaItemDialog

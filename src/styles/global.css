@@ -1335,6 +1335,24 @@ button.connection-person:focus-visible {
   gap: var(--space-4);
 }
 
+/* The details of one appointment */
+.appointment-sheet h2 {
+  margin-bottom: var(--space-3);
+}
+
+.appointment-sheet__label {
+  margin: var(--space-4) 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.appointment-sheet__actions {
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
 /* Settings: tabs, and the recent changes in Kindy */
 /* The tab row scrolls sideways itself instead of widening the page. */
 .settings-view {

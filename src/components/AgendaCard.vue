@@ -143,8 +143,10 @@ const hasActionRow = computed(
   () => !props.compact && (hasContactActions.value || props.item.kind === 'appointment'),
 )
 
+/** An appointment opens its details (all who take part); anything else its person. */
 function open(): void {
-  if (primary.value) void router.push(`/people/${primary.value.id}`)
+  if (props.item.kind === 'appointment') editors.viewAppointment(props.item.id)
+  else if (primary.value) void router.push(`/people/${primary.value.id}`)
 }
 </script>
 
@@ -162,7 +164,11 @@ function open(): void {
     }"
   >
     <div class="agenda-card__row">
-      <button class="agenda-card__main" :disabled="!primary" @click="open">
+      <button
+        class="agenda-card__main"
+        :disabled="!primary && item.kind !== 'appointment'"
+        @click="open"
+      >
         <span
           class="agenda-date"
           :class="{ 'agenda-date--today': item.daysFromToday === 0 }"

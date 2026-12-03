@@ -14,6 +14,13 @@ export default {
     notSet: 'Wie ben jij?',
     notSetHint: 'Open je eigen profiel en markeer het als “Dit ben ik”.',
   },
+  appointment: {
+    allDay: 'Hele dag',
+    where: 'Waar',
+    with: 'Met niemand | Met 1 persoon | Met {count} personen',
+    openTimeline: 'Tijdlijn bekijken',
+    nobody: 'Nog met niemand gekoppeld.',
+  },
   changes: {
     title: 'Recente wijzigingen',
     hint: 'Wat er de afgelopen 30 dagen in Kindy is toegevoegd of veranderd.',

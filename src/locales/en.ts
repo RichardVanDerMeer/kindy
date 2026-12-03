@@ -14,6 +14,13 @@ export default {
     notSet: 'Who are you?',
     notSetHint: 'Open your own profile and mark it as “This is me”.',
   },
+  appointment: {
+    allDay: 'All day',
+    where: 'Where',
+    with: 'With no one | With 1 person | With {count} people',
+    openTimeline: 'View timeline',
+    nobody: 'Not linked to anyone yet.',
+  },
   changes: {
     title: 'Recent changes',
     hint: 'What was added or changed in Kindy over the last 30 days.',
