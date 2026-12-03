@@ -19,6 +19,7 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  MessageSquareText,
   Navigation,
   NotebookPen,
   Pencil,
@@ -44,6 +45,7 @@ import ContactSyncBadge from '@/components/ContactSyncBadge.vue'
 import EditPersonDialog from '@/components/EditPersonDialog.vue'
 import WishlistCard from '@/components/WishlistCard.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
+import PhotoViewer from '@/components/PhotoViewer.vue'
 import SocialIcon from '@/components/SocialIcon.vue'
 import RelationshipDiagram from '@/components/RelationshipDiagram.vue'
 import { calendarDay } from '@/domain/agenda'
@@ -52,6 +54,7 @@ import {
   inferGender,
   relationshipViewFor,
   siblingIds,
+  siblingParentSuggestions,
   stepChildren,
   stepParents,
 } from '@/domain/connections'
@@ -61,7 +64,7 @@ import { isCurrentJob, jobLabel, jobsOf } from '@/domain/jobs'
 import { divorceEnding } from '@/domain/marriage'
 import { mapsUrl } from '@/domain/maps'
 import { socialDisplay, socialUrl } from '@/domain/social'
-import type { PartialDate, Person, RelationshipRole } from '@/domain/model'
+import type { Note, PartialDate, Person, RelationshipRole } from '@/domain/model'
 import { connectedPersonId } from '@/domain/relationships'
 import { personTimeline, type TimelineEntry } from '@/domain/timeline'
 import { whatsappLink } from '@/domain/phone'
@@ -86,9 +89,72 @@ const activeTab = computed<Tab>(() => {
 function openTab(tab: Tab): void {
   void router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } })
 }
+
+/*
+ * Swiping left or right on the profile opens the next or previous tab. Only a
+ * clearly sideways swipe counts, and not on something that scrolls or slides
+ * sideways by itself (a row of cards, a field, a swipeable row).
+ */
+const SWIPE_MIN_PX = 60
+let swipeStart: { x: number; y: number; at: number } | undefined
+
+function scrollsSideways(target: EventTarget | null): boolean {
+  for (let node = target as HTMLElement | null; node; node = node.parentElement) {
+    if (node.matches('input, textarea, select, [data-no-tab-swipe], .swipe-row')) return true
+    const overflow = getComputedStyle(node).overflowX
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollWidth > node.clientWidth)
+      return true
+  }
+  return false
+}
+
+function swipeStartAt(event: TouchEvent): void {
+  const touch = event.touches[0]
+  swipeStart =
+    event.touches.length === 1 && touch && !scrollsSideways(event.target)
+      ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp }
+      : undefined
+}
+
+function swipeCancel(): void {
+  swipeStart = undefined
+}
+
+function swipeEndAt(event: TouchEvent): void {
+  const start = swipeStart
+  swipeStart = undefined
+  const touch = event.changedTouches[0]
+  if (!start || !touch || event.timeStamp - start.at > 700) return
+  const dx = touch.clientX - start.x
+  const dy = touch.clientY - start.y
+  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  const next = tabs[tabs.indexOf(activeTab.value) + (dx < 0 ? 1 : -1)]
+  if (next) openTab(next)
+}
+
 const showCirclePicker = ref(false)
+/** Tapping the profile photo shows it large; without a photo it opens editing to add one. */
+const showPhoto = ref(false)
 const showAddConnection = ref(false)
 const showAddNote = ref(false)
+/** The note being changed; tapping a note opens it in the note dialog. */
+const editingNote = ref<Note>()
+
+function openNewNote(): void {
+  editingNote.value = undefined
+  showAddNote.value = true
+}
+
+function editNote(note: Note): void {
+  confirmingNote.value = undefined
+  editingNote.value = note
+  showAddNote.value = true
+}
+
+function closeNoteDialog(): void {
+  showAddNote.value = false
+  editingNote.value = undefined
+}
 /** Deleting a note takes two taps: the first asks for confirmation. */
 const confirmingNote = ref<string>()
 
@@ -99,6 +165,7 @@ async function removeNote(noteId: string): Promise<void> {
   }
   confirmingNote.value = undefined
   await store.removeNote(noteId)
+  toast.show(t('feedback.noteRemoved'))
 }
 const showEdit = ref(false)
 const showCover = ref(false)
@@ -106,6 +173,7 @@ const showCover = ref(false)
 async function chooseCover(coverRef: string | undefined): Promise<void> {
   showCover.value = false
   await store.setCover(props.id, coverRef)
+  toast.show(t('feedback.coverSaved'))
 }
 const showAddDate = ref(false)
 const addDateError = ref<string>()
@@ -188,6 +256,32 @@ const stepRelationships = computed(() => {
   ].filter((relationship) => relationship.person)
 })
 
+/** A brother or sister whose parents are known but not yet linked here: one tap to complete. */
+const siblingParents = computed(() =>
+  siblingParentSuggestions(props.id, store.data?.relationships ?? [])
+    .map((suggestion) => ({
+      sibling: store.personById(suggestion.siblingId),
+      parents: suggestion.parents
+        .map((parent) => ({ ...parent, person: store.personById(parent.personId) }))
+        .filter((parent) => parent.person),
+    }))
+    .filter((suggestion) => suggestion.sibling && suggestion.parents.length),
+)
+
+async function adoptSiblingParents(
+  parents: Array<{ personId: string; role: RelationshipRole }>,
+): Promise<void> {
+  try {
+    const { added } = await store.addConnections(
+      props.id,
+      parents.map(({ personId, role }) => ({ personId, role })),
+    )
+    toast.show(t('connections.added', { count: added }, added))
+  } catch {
+    toast.show(t('common.failed'), 'error')
+  }
+}
+
 const diagramRelationships = computed(() => [
   ...relationships.value.filter((relationship) => relationship.displayType !== 'sibling-of'),
   ...stepRelationships.value,
@@ -221,6 +315,24 @@ const phones = computed(
 const emails = computed(
   () => person.value?.contactPoints.filter((point) => point.kind === 'email') ?? [],
 )
+/** The number and address the quick buttons under the name use: the primary one first. */
+function primary<T extends { isPrimary?: boolean; value: string }>(points: T[]): T | undefined {
+  return (
+    points.filter((point) => point.value.trim()).find((point) => point.isPrimary) ??
+    points.find((point) => point.value.trim())
+  )
+}
+const quickPhone = computed(() => primary(phones.value))
+const quickEmail = computed(() => primary(emails.value))
+/** Calling or writing yourself, or someone who passed away, makes no sense. */
+const showQuick = computed(
+  () =>
+    person.value &&
+    !person.value.isSelf &&
+    !person.value.isDeceased &&
+    Boolean(quickPhone.value || quickEmail.value),
+)
+
 const addresses = computed(
   () => person.value?.contactPoints.filter((point) => point.kind === 'address') ?? [],
 )
@@ -312,6 +424,7 @@ async function removeTimelineEvent(entry: TimelineEntry): Promise<void> {
   }
   confirmingRemoval.value = undefined
   await store.removeEvent(entry.id)
+  toast.show(t('feedback.dateRemoved'))
 }
 
 async function addDate(draft: AgendaDraft): Promise<void> {
@@ -319,6 +432,7 @@ async function addDate(draft: AgendaDraft): Promise<void> {
   try {
     await store.addFromDraft(draft)
     showAddDate.value = false
+    toast.show(t('feedback.dateAdded'))
   } catch {
     addDateError.value = t('agendaAdd.appointment.failed')
   }
@@ -405,6 +519,7 @@ function timelinePeople(entry: TimelineEntry): Person[] {
 async function saveCircles(circleIds: string[]): Promise<void> {
   await store.setPersonCircles(props.id, circleIds)
   showCirclePicker.value = false
+  toast.show(t('feedback.circlesSaved'))
 }
 
 function openAddConnection(): void {
@@ -440,13 +555,21 @@ async function addConnections(
 }
 
 async function saveNote(input: { body: string; occurredAt: number }): Promise<void> {
-  await store.addNote({ personIds: [props.id], ...input })
-  showAddNote.value = false
+  if (editingNote.value) await store.updateNote(editingNote.value.id, input)
+  else await store.addNote({ personIds: [props.id], ...input })
+  closeNoteDialog()
+  toast.show(t('feedback.noteSaved'))
 }
 </script>
 
 <template>
-  <section v-if="person" class="view profile-view">
+  <section
+    v-if="person"
+    class="view profile-view"
+    @touchstart.passive="swipeStartAt"
+    @touchend.passive="swipeEndAt"
+    @touchcancel.passive="swipeCancel"
+  >
     <!-- The header picture spans toolbar and hero; it is Kindy's own, not Google's. -->
     <div
       class="profile-header"
@@ -484,7 +607,11 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
       </header>
 
       <div class="profile-hero">
-        <button class="avatar-button" :aria-label="$t('edit.photo')" @click="showEdit = true">
+        <button
+          class="avatar-button"
+          :aria-label="person.photoRef ? $t('profile.viewPhoto') : $t('edit.photo')"
+          @click="person.photoRef ? (showPhoto = true) : (showEdit = true)"
+        >
           <PersonAvatar
             :name="person.displayName"
             :photo-ref="person.photoRef"
@@ -542,6 +669,28 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
           </div>
         </div>
       </div>
+    </div>
+
+    <div v-if="showQuick" class="profile-quick">
+      <template v-if="quickPhone">
+        <a class="quick-action" :href="`tel:${quickPhone.value}`">
+          <Phone :size="20" /> {{ $t('quickActions.call') }}
+        </a>
+        <a
+          class="quick-action quick-action--whatsapp"
+          :href="whatsapp(quickPhone.value)"
+          target="_blank"
+          rel="noopener"
+        >
+          <MessageCircle :size="20" /> {{ $t('quickActions.whatsapp') }}
+        </a>
+        <a class="quick-action" :href="`sms:${quickPhone.value.replace(/[^\d+]/g, '')}`">
+          <MessageSquareText :size="20" /> {{ $t('quickActions.sms') }}
+        </a>
+      </template>
+      <a v-if="quickEmail" class="quick-action" :href="`mailto:${quickEmail.value}`">
+        <Mail :size="20" /> {{ $t('quickActions.email') }}
+      </a>
     </div>
 
     <nav class="profile-tabs" :aria-label="$t('profile.sections')">
@@ -764,7 +913,9 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
             new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(notes[0].occurredAt)
           }}</time>
         </div>
-        <p v-if="notes[0]">{{ notes[0].body }}</p>
+        <button v-if="notes[0]" class="note-card__body" @click="editNote(notes[0])">
+          <p>{{ notes[0].body }}</p>
+        </button>
         <p v-else class="muted">{{ $t('profile.noNotes') }}</p>
         <button class="inline-action" @click="openTab('notes')">
           <NotebookPen :size="18" />
@@ -812,7 +963,7 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
     </div>
 
     <div v-else-if="activeTab === 'notes'" class="profile-content">
-      <button class="wide-action wide-action--top" @click="showAddNote = true">
+      <button class="wide-action wide-action--top" @click="openNewNote">
         <NotebookPen :size="21" /> {{ $t('profile.addNote') }}
       </button>
       <article v-for="note in notes" :key="note.id" class="card note-card note-card--removable">
@@ -828,7 +979,10 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
         <time>{{
           new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(note.occurredAt)
         }}</time>
-        <p>{{ note.body }}</p>
+        <button class="note-card__body" @click="editNote(note)">
+          <p>{{ note.body }}</p>
+          <span class="note-card__edit"><Pencil :size="14" /> {{ $t('notes.edit') }}</span>
+        </button>
       </article>
       <p v-if="!notes.length" class="empty-copy">{{ $t('profile.noNotes') }}</p>
     </div>
@@ -841,6 +995,47 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
         @select="router.push({ path: `/people/${$event}`, query: { tab: 'connections' } })"
       />
       <p v-else class="empty-copy">{{ $t('profile.noConnections') }}</p>
+
+      <article
+        v-for="suggestion in siblingParents"
+        :key="suggestion.sibling?.id"
+        class="card profile-card sibling-parents"
+      >
+        <span class="avatar-stack" aria-hidden="true">
+          <PersonAvatar
+            v-for="parent in suggestion.parents"
+            :key="parent.personId"
+            :name="parent.person?.displayName ?? ''"
+            :photo-ref="parent.person?.photoRef"
+            size="tiny"
+          />
+        </span>
+        <span class="sibling-parents__copy">
+          <small>{{
+            $t('connections.siblingParents', {
+              name: suggestion.sibling?.givenName ?? suggestion.sibling?.displayName,
+            })
+          }}</small>
+          <strong>{{
+            suggestion.parents
+              .map((parent) => parent.person?.givenName ?? parent.person?.displayName)
+              .join(' & ')
+          }}</strong>
+        </span>
+        <button
+          class="button button--primary sibling-parents__action"
+          @click="adoptSiblingParents(suggestion.parents)"
+        >
+          <Plus :size="16" />
+          {{
+            $t(
+              'connections.siblingParentsAdd',
+              { name: person.givenName ?? person.displayName },
+              suggestion.parents.length,
+            )
+          }}
+        </button>
+      </article>
 
       <button class="button button--ghost settings-wide-button" @click="openAddConnection">
         <UserRoundPlus :size="18" /> {{ $t('profile.addConnection') }}
@@ -975,6 +1170,11 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
       @close="showAddDate = false"
       @save="addDate"
     />
+    <PhotoViewer
+      :photo-ref="showPhoto ? person.photoRef : undefined"
+      :name="person.displayName"
+      @close="showPhoto = false"
+    />
     <EditPersonDialog
       :open="showEdit"
       :person="person"
@@ -984,7 +1184,8 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
     <AddNoteDialog
       :open="showAddNote"
       :person-name="person.givenName ?? person.displayName"
-      @close="showAddNote = false"
+      :note="editingNote"
+      @close="closeNoteDialog"
       @save="saveNote"
     />
   </section>

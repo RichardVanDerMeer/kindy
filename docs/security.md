@@ -47,16 +47,52 @@ duplicate if that person already exists in Google without being linked.
 - The optional app lock uses biometrics or the device credential.
 - No analytics, no crash reporting, no logging of personal data.
 
-## Home-screen widget
+## Home-screen widgets and launcher search
 
-- The widget only reads a small snapshot the app prepares: dates, titles and
-  opaque person ids. No notes, numbers or addresses.
-- "Hide names" replaces titles with the kind of item and drops details and
-  places (test). **With the app lock on, names are always hidden**, because the
-  widget sits outside the lock.
-- Widget taps open `kindy://` links. Only `kindy://upcoming` and
-  `kindy://people/<id>` are accepted (test); the activity has no public
+- The widgets only read small snapshots the app prepares. "Coming up" gets
+  dates, titles and opaque person ids. Favourites, Circles and Person get
+  names, initials, circle names, the next date per person and web photo
+  addresses. No notes, numbers or addresses.
+- "Hide names" replaces titles in "Coming up" with the kind of item and drops
+  details and places (test).
+- **With the app lock on, no names leave the app.** "Coming up" hides names,
+  and the people snapshot is sent empty (test). The other widgets then only say
+  "open Kindy", and every person shortcut is removed from the launcher.
+  Shortcuts the user pinned are disabled.
+- Launcher search: up to about fifteen people (favourites first, then close
+  people, never the user or someone who died) are published as app shortcuts.
+  The launcher shows these in its search and in the menu of the Kindy icon.
+- Photos for widgets and shortcuts are only downloaded from `https` addresses,
+  at most 3 MB, and kept in the app's cache. Photos stored inside Kindy are
+  not shared.
+- Choosing the person for a Person widget happens in a small screen that, like
+  Kindy, blocks screenshots.
+- Widget and shortcut taps open `kindy://` links. Only `kindy://upcoming`,
+  `kindy://people`, `kindy://people/<id>`, `kindy://circles` and
+  `kindy://circles/<id>` are accepted (test). The main activity has no public
   `VIEW` intent filter.
+
+## Notifications
+
+- Notifications are local: Kindy schedules them on the phone itself, with no
+  server and no push service. They are planned again after every change and
+  whenever Kindy comes back to the front, at most 64 over the next 45 days.
+- What a notification says is prepared in the app, like the widget snapshot.
+  "Hide names" leaves only the type and the day ("Birthday · Today") and
+  "Open Kindy for details": no names, memo texts, appointment titles or
+  places (test).
+- **With the app lock on, notifications never contain names**, whatever the
+  user chose, and a tap opens Upcoming instead of a person.
+- Each notification is marked private for the lock screen: on a secured
+  phone set to hide sensitive content, Android shows only that Kindy has one.
+- Kindy asks for the notification permission only when the user turns a type
+  on or taps "Allow notifications" in Settings. Dates and memos use inexact
+  alarms, which Android may deliver up to an hour late.
+- Appointment reminders go off on the minute once the user taps "Allow exact
+  timing" (Android's "Alarms & reminders" setting, `SCHEDULE_EXACT_ALARM`).
+  Kindy only opens that setting on this tap, and without it schedules
+  appointments inexactly too.
+- Taps open `kindy://` links, checked like widget links.
 
 ## Web content inside the app
 
@@ -76,7 +112,8 @@ duplicate if that person already exists in Google without being linked.
 | Google Drive app folder      | Backup and restore                 | Connect Google      |
 | Calendar (read/write)        | Link and plan appointments         | Connect calendar    |
 | Biometrics                   | App lock                           | Turning the lock on |
-| Notifications                | Reminders (planned)                | Not used yet        |
+| Notifications                | Reminders for dates and memos      | Turning one on      |
+| Alarms & reminders           | Appointment reminders on time      | Tapping "Allow"     |
 
 ## Known open points
 

@@ -6,24 +6,43 @@ import { useRouter } from 'vue-router'
 
 import AgendaCard from '@/components/AgendaCard.vue'
 import CircleCard from '@/components/CircleCard.vue'
+import LoadingState from '@/components/LoadingState.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
 import RestoreBackupDialog from '@/components/RestoreBackupDialog.vue'
 import ViewHeader from '@/components/ViewHeader.vue'
+import { bestFriends } from '@/domain/homeHighlights'
 import type { Person } from '@/domain/model'
 import { matchesAudience } from '@/domain/agenda'
 import { useKindyStore } from '@/stores/kindy'
 import { usePreferencesStore } from '@/stores/preferences'
+import { useQuickActionsStore } from '@/stores/quickActions'
 
 const store = useKindyStore()
 const preferences = usePreferencesStore()
+const quick = useQuickActionsStore()
 const router = useRouter()
 const { t } = useI18n()
 const query = ref('')
 const results = ref<Person[]>([])
 const showRestore = ref(false)
 
+/** True while a search runs; only the latest search may fill the results. */
+const searching = ref(false)
+let searchRun = 0
 watch(query, async (value) => {
-  results.value = value.trim() ? await store.search(value) : []
+  const run = ++searchRun
+  if (!value.trim()) {
+    results.value = []
+    searching.value = false
+    return
+  }
+  searching.value = true
+  try {
+    const found = await store.search(value)
+    if (run === searchRun) results.value = found
+  } finally {
+    if (run === searchRun) searching.value = false
+  }
 })
 
 const greeting = computed(() => {
@@ -52,6 +71,9 @@ function favoriteName(person: Person): string {
   return shared && initial ? `${first} ${initial}.` : first
 }
 
+const friends = computed(() =>
+  bestFriends(store.people, store.data?.relationships ?? []).filter((person) => !person.isSelf),
+)
 function subtitle(person: Person): string {
   return store
     .circleMemberships(person.id)
@@ -79,6 +101,7 @@ function subtitle(person: Person): string {
           <button
             v-for="person in results"
             :key="person.id"
+            v-long-press="() => quick.open(person.id)"
             class="person-row person-row--button"
             @click="router.push(`/people/${person.id}`)"
           >
@@ -94,6 +117,7 @@ function subtitle(person: Person): string {
             <ChevronRight :size="21" />
           </button>
         </div>
+        <LoadingState v-else-if="searching" :label="$t('search.searching')" />
         <p v-else class="empty-copy">{{ $t('search.noResults') }}</p>
       </section>
     </template>
@@ -132,6 +156,29 @@ function subtitle(person: Person): string {
         <p v-else class="empty-copy card">{{ $t('home.noUpcoming') }}</p>
       </section>
 
+      <section v-if="friends.length" class="home-section">
+        <header class="section-header">
+          <h2 class="section-title">{{ $t('home.bestFriends') }}</h2>
+        </header>
+        <div class="favorite-grid">
+          <button
+            v-for="person in friends"
+            :key="person.id"
+            v-long-press="() => quick.open(person.id)"
+            class="favorite-person"
+            @click="router.push(`/people/${person.id}`)"
+          >
+            <PersonAvatar
+              :name="person.displayName"
+              :photo-ref="person.photoRef"
+              :deceased="person.isDeceased"
+              size="medium"
+            />
+            <span>{{ person.givenName ?? person.displayName }}</span>
+          </button>
+        </div>
+      </section>
+
       <section class="home-section">
         <header class="section-header">
           <h2 class="section-title">{{ $t('home.favoriteCircles') }}</h2>
@@ -166,6 +213,7 @@ function subtitle(person: Person): string {
           <button
             v-for="person in store.favoritePeople"
             :key="person.id"
+            v-long-press="() => quick.open(person.id)"
             class="favorite-person"
             @click="router.push(`/people/${person.id}`)"
           >

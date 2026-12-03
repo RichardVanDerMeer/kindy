@@ -204,6 +204,8 @@ export interface Relationship {
   startedOn?: string
   endedOn?: string
   note?: string
+  /** When the connection was made in Kindy; older connections have none. */
+  createdAt?: number
 }
 
 export interface Note {

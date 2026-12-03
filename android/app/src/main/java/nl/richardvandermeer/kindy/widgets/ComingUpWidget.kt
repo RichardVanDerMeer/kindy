@@ -45,9 +45,12 @@ class ComingUpWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM, LARGE))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val snapshot = ComingUpSnapshotStore(context).read()
+        val initial = ComingUpSnapshotStore(context).read()
         val fallback = context.getString(R.string.widget_open_app)
-        provideContent { WidgetContent(context, snapshot, fallback) }
+        provideContent {
+            val snapshot = rememberRefreshed(initial) { ComingUpSnapshotStore(context).read() }
+            WidgetContent(context, snapshot, fallback)
+        }
     }
 
     companion object {
@@ -102,7 +105,7 @@ private fun WidgetContent(context: Context, snapshot: ComingUpSnapshot?, fallbac
 }
 
 /** A small picture per type, so the kind of day is clear at a glance. */
-private fun kindIcon(kind: String): String = when (kind) {
+internal fun kindIcon(kind: String?): String = when (kind) {
     "birthday" -> "🎂"
     "wedding" -> "💍"
     "work" -> "💼"

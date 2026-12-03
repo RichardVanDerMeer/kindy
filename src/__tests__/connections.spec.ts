@@ -8,6 +8,7 @@ import {
   isChildRole,
   partnerChildSuggestions,
   partnerIds,
+  siblingParentSuggestions,
   siblingTargets,
   stepChildren,
   stepParents,
@@ -93,5 +94,46 @@ describe('blended families', () => {
   it('shows a parent’s partner who is not the child’s parent', () => {
     expect(stepParents('dirk', family())).toEqual([{ personId: 'anna', viaId: 'bas' }])
     expect(stepParents('cas', family())).toEqual([])
+  })
+})
+
+describe('parents of a brother or sister', () => {
+  it('offers the sibling’s parents, with the role the sibling sees', () => {
+    const relationships: Relationship[] = []
+    const add = (subject: string, other: string, role: Parameters<typeof createConnection>[3]) =>
+      relationships.push(
+        createConnection(`r${relationships.length}`, subject, other, role, relationships),
+      )
+    add('eva', 'fien', 'sister')
+    add('eva', 'jan', 'father')
+    add('eva', 'els', 'mother')
+
+    expect(siblingParentSuggestions('fien', relationships)).toEqual([
+      {
+        siblingId: 'eva',
+        parents: [
+          { personId: 'jan', role: 'father' },
+          { personId: 'els', role: 'mother' },
+        ],
+      },
+    ])
+    add('fien', 'jan', 'father')
+    expect(siblingParentSuggestions('fien', relationships)[0]?.parents).toEqual([
+      { personId: 'els', role: 'mother' },
+    ])
+    add('fien', 'els', 'mother')
+    expect(siblingParentSuggestions('fien', relationships)).toEqual([])
+  })
+
+  it('leaves out half-siblings derived from one shared parent', () => {
+    const relationships: Relationship[] = []
+    const add = (subject: string, other: string, role: Parameters<typeof createConnection>[3]) =>
+      relationships.push(
+        createConnection(`r${relationships.length}`, subject, other, role, relationships),
+      )
+    add('eva', 'jan', 'father')
+    add('eva', 'els', 'mother')
+    add('tom', 'jan', 'father')
+    expect(siblingParentSuggestions('tom', relationships)).toEqual([])
   })
 })

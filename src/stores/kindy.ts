@@ -9,8 +9,10 @@ import { createBackup, isWorthBackingUp, readBackup } from '@/domain/backup'
 import { sameOccurrence, suggestCalendarLinks, type DeviceCalendarEvent } from '@/domain/calendar'
 import {
   childRoleForSibling,
+  explicitSiblingIds,
   createConnection,
   isChildRole,
+  isParentRole,
   isSiblingRole,
   siblingTargets,
 } from '@/domain/connections'
@@ -23,6 +25,7 @@ import { homeCallingCode as callingCodeFor } from '@/domain/phone'
 import {
   KINDY_SCHEMA_VERSION,
   type Circle,
+  type CircleMembership,
   type ContactPoint,
   type ImportantEvent,
   type KindyData,
@@ -256,6 +259,8 @@ export const useKindyStore = defineStore('kindy', () => {
   let backupTimer: ReturnType<typeof setTimeout> | undefined
   const calendarPermission = ref<CalendarPermission>('prompt')
   const calendarEvents = ref<DeviceCalendarEvent[]>([])
+  /** True while the phone's calendar is being read. */
+  const calendarLoading = ref(false)
   const calendars = ref<DeviceCalendar[]>([])
   const defaultCalendarId = ref(readDefaultCalendar())
   const calendarPromptDismissed = ref(readCalendarPromptDismissed())
@@ -798,9 +803,10 @@ export const useKindyStore = defineStore('kindy', () => {
     role: RelationshipRole,
   ): Promise<void> {
     await mutate((draft) => {
-      draft.relationships.push(
-        createConnection(crypto.randomUUID(), subjectId, otherId, role, draft.relationships),
-      )
+      draft.relationships.push({
+        ...createConnection(crypto.randomUUID(), subjectId, otherId, role, draft.relationships),
+        createdAt: Date.now(),
+      })
     })
   }
 
@@ -818,9 +824,10 @@ export const useKindyStore = defineStore('kindy', () => {
     await mutate((draft) => {
       const link = (from: string, to: string, role: RelationshipRole): boolean => {
         try {
-          draft.relationships.push(
-            createConnection(crypto.randomUUID(), from, to, role, draft.relationships),
-          )
+          draft.relationships.push({
+            ...createConnection(crypto.randomUUID(), from, to, role, draft.relationships),
+            createdAt: Date.now(),
+          })
           return true
         } catch {
           return false
@@ -832,6 +839,13 @@ export const useKindyStore = defineStore('kindy', () => {
         const partnerId = options.alsoForPartnerId
         if (partnerId && partnerId !== connection.personId && isChildRole(connection.role)) {
           link(partnerId, connection.personId, connection.role)
+        }
+        // A parent is usually also the parent of the subject's brothers and sisters.
+        if (options.alsoForSiblings && isParentRole(connection.role)) {
+          for (const siblingId of explicitSiblingIds(subjectId, draft.relationships)) {
+            if (siblingId !== connection.personId)
+              link(siblingId, connection.personId, connection.role)
+          }
         }
         // A brother or sister also belongs with the subject's parents, or next to the other siblings.
         const targets = options.alsoForSiblings
@@ -877,6 +891,36 @@ export const useKindyStore = defineStore('kindy', () => {
         )
         if (!exists) draft.memberships.push({ circleId, personId })
       }
+    })
+  }
+
+  /** Takes someone out of a circle; returns the membership so it can be put back. */
+  async function removeCircleMember(
+    circleId: string,
+    personId: string,
+  ): Promise<CircleMembership | undefined> {
+    let removed: CircleMembership | undefined
+    await mutate((draft) => {
+      removed = draft.memberships.find(
+        (membership) =>
+          membership.circleId === circleId &&
+          membership.personId === personId &&
+          !membership.endedOn,
+      )
+      draft.memberships = draft.memberships.filter((membership) => membership !== removed)
+    })
+    return removed && { ...removed }
+  }
+
+  async function restoreCircleMember(membership: CircleMembership): Promise<void> {
+    await mutate((draft) => {
+      const exists = draft.memberships.some(
+        (candidate) =>
+          candidate.circleId === membership.circleId &&
+          candidate.personId === membership.personId &&
+          !candidate.endedOn,
+      )
+      if (!exists) draft.memberships.push({ ...membership })
     })
   }
 
@@ -1162,6 +1206,7 @@ export const useKindyStore = defineStore('kindy', () => {
    */
   async function refreshCalendar(): Promise<void> {
     const gateway = getDeviceCalendarGateway()
+    calendarLoading.value = true
     try {
       calendarPermission.value = await gateway.permission()
       if (calendarPermission.value !== 'granted') return
@@ -1189,6 +1234,8 @@ export const useKindyStore = defineStore('kindy', () => {
       }
     } catch {
       // Calendar access is optional; Kindy keeps working without it.
+    } finally {
+      calendarLoading.value = false
     }
   }
 
@@ -1465,6 +1512,21 @@ export const useKindyStore = defineStore('kindy', () => {
     })
   }
 
+  async function updateNote(
+    noteId: string,
+    input: { body: string; occurredAt: number },
+  ): Promise<void> {
+    const body = input.body.trim()
+    if (!body) return
+    await mutate((draft) => {
+      const note = draft.notes.find((candidate) => candidate.id === noteId)
+      if (!note) return
+      note.body = body
+      note.occurredAt = input.occurredAt
+      note.updatedAt = Date.now()
+    })
+  }
+
   async function removeNote(noteId: string): Promise<void> {
     await mutate((draft) => {
       draft.notes = draft.notes.filter((note) => note.id !== noteId)
@@ -1554,6 +1616,7 @@ export const useKindyStore = defineStore('kindy', () => {
     backupState,
     calendarPermission,
     calendarEvents,
+    calendarLoading,
     calendars,
     defaultCalendarId,
     calendarSuggestions,
@@ -1572,6 +1635,8 @@ export const useKindyStore = defineStore('kindy', () => {
     addConnections,
     removeConnection,
     setCircleMembers,
+    removeCircleMember,
+    restoreCircleMember,
     addNote,
     addMemo,
     setBirthDate,
@@ -1607,6 +1672,7 @@ export const useKindyStore = defineStore('kindy', () => {
     addLifeEvent,
     removeEvent,
     toggleMemoDone,
+    updateNote,
     removeNote,
     addFromDraft,
     resetDemoData,

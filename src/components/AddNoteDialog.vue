@@ -1,24 +1,30 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 
-const props = defineProps<{ open: boolean; personName: string }>()
+import type { Note } from '@/domain/model'
+
+/** Writes a new note, or changes an existing one when `note` is given. */
+const props = defineProps<{ open: boolean; personName: string; note?: Note }>()
 const emit = defineEmits<{ close: []; save: [input: { body: string; occurredAt: number }] }>()
 
 const body = ref('')
 const date = ref('')
 const textarea = ref<HTMLTextAreaElement>()
 
+function isoDay(value: Date): string {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`
+}
+
 function todayIso(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  return isoDay(new Date())
 }
 
 watch(
   () => props.open,
   async (isOpen) => {
     if (!isOpen) return
-    body.value = ''
-    date.value = todayIso()
+    body.value = props.note?.body ?? ''
+    date.value = props.note ? isoDay(new Date(props.note.occurredAt)) : todayIso()
     await nextTick()
     textarea.value?.focus()
   },
@@ -26,6 +32,11 @@ watch(
 
 function submit(): void {
   if (!body.value.trim() || !date.value) return
+  // An edited note keeps its moment unless its day changed.
+  if (props.note && date.value === isoDay(new Date(props.note.occurredAt))) {
+    emit('save', { body: body.value, occurredAt: props.note.occurredAt })
+    return
+  }
   // Notes written today keep the current time; back-dated notes sit at noon.
   const occurredAt =
     date.value === todayIso() ? Date.now() : new Date(`${date.value}T12:00:00`).getTime()
@@ -36,9 +47,21 @@ function submit(): void {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog" role="dialog" aria-modal="true" @submit.prevent="submit">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="submit"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
-        <h2>{{ $t('notes.addFor', { name: personName }) }}</h2>
+        <h2>
+          {{
+            note
+              ? $t('notes.editFor', { name: personName })
+              : $t('notes.addFor', { name: personName })
+          }}
+        </h2>
         <label class="field">
           <span>{{ $t('notes.body') }}</span>
           <textarea ref="textarea" v-model="body" rows="4" required />

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarClock, CalendarPlus, Link2, Pencil } from '@lucide/vue'
+import { CalendarClock, CalendarPlus, ChevronRight, Link2 } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
 import type { CalendarLink } from '@/domain/model'
 import { useEditorsStore } from '@/stores/editors'
 import { useKindyStore } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 import type { AgendaDraft } from '@/domain/agendaDraft'
 
@@ -14,6 +15,7 @@ import CalendarSuggestions from './CalendarSuggestions.vue'
 
 const props = defineProps<{ personId: string }>()
 const store = useKindyStore()
+const toast = useToastStore()
 const editors = useEditorsStore()
 const { t, locale } = useI18n()
 const showPlan = ref(false)
@@ -47,6 +49,7 @@ async function plan(draft: AgendaDraft): Promise<void> {
   try {
     await store.createAppointment(draft)
     showPlan.value = false
+    toast.show(t('feedback.appointmentPlanned'))
   } catch {
     planError.value = t('agendaAdd.appointment.failed')
   }
@@ -71,13 +74,13 @@ async function plan(draft: AgendaDraft): Promise<void> {
       v-for="link in appointments"
       :key="link.id"
       class="appointment-row appointment-row--button"
-      @click="editors.editAppointment(link.id)"
+      @click="editors.viewAppointment(link.id)"
     >
       <span class="appointment-row__copy">
         <strong>{{ link.title }}</strong>
         <small>{{ [when(link), link.location].filter(Boolean).join(' · ') }}</small>
       </span>
-      <Pencil :size="16" aria-hidden="true" />
+      <ChevronRight :size="18" aria-hidden="true" />
     </button>
     <CalendarSuggestions :person-id="personId" />
     <AddAgendaItemDialog

@@ -2,8 +2,9 @@ import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { describeAgendaItem, firstName, primaryPerson } from '@/composables/agendaText'
-import type { AgendaFilter } from '@/domain/agenda'
+import { agendaFilterFor, type AgendaFilter } from '@/domain/agenda'
 import type { Person } from '@/domain/model'
+import { buildPeopleSnapshot } from '@/domain/peopleWidget'
 import {
   buildComingUpSnapshot,
   defaultComingUpPreferences,
@@ -95,6 +96,55 @@ export const useWidgetStore = defineStore('widget', () => {
     { immediate: true },
   )
 
+  /** Favourites, circles and one-person widgets, plus the people in launcher search. */
+  const peopleSnapshot = computed(() => {
+    if (kindy.account && !kindy.data) return null
+    const { t } = i18n.global
+    const locale = i18n.global.locale.value
+    const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+    return buildPeopleSnapshot({
+      people: kindy.people,
+      circles: kindy.circles,
+      members: (circleId) => kindy.circleMembers(circleId),
+      agenda: kindy.agenda,
+      close: kindy.closePeopleIds,
+      // Without an account Kindy shows nothing; with the app lock, names stay inside.
+      locked: !kindy.account || security.enabled,
+      labels: {
+        favorites: t('widget.people.favorites'),
+        circles: t('widget.people.circles'),
+        noFavorites: t('widget.people.noFavorites'),
+        noCircles: t('widget.people.noCircles'),
+        locked: t('widget.people.locked'),
+        choosePerson: t('widget.people.choosePerson'),
+        search: t('widget.people.search'),
+        gone: t('widget.people.gone'),
+      },
+      memberCount: (count) => t('circles.members', { count }, count),
+      describeNext: (item) =>
+        `${t(`widget.generic.${agendaFilterFor(item.kind)}`)} · ${day.format(new Date(`${item.date}T12:00:00`))}`,
+      locale,
+      now: Date.now(),
+    })
+  })
+
+  let peopleTimer: ReturnType<typeof setTimeout> | undefined
+  watch(
+    peopleSnapshot,
+    (next) => {
+      if (!next) return
+      clearTimeout(peopleTimer)
+      peopleTimer = setTimeout(() => {
+        getWidgetGateway()
+          .writePeople(next)
+          .catch(() => {
+            // The widgets and shortcuts keep their previous content; the next change retries.
+          })
+      }, 1_500)
+    },
+    { immediate: true },
+  )
+
   function savePreferences(next: ComingUpPreferences): void {
     preferences.value = next
     try {
@@ -104,5 +154,12 @@ export const useWidgetStore = defineStore('widget', () => {
     }
   }
 
-  return { preferences, namesForcedHidden, hideNames, snapshot, savePreferences }
+  return {
+    preferences,
+    namesForcedHidden,
+    hideNames,
+    snapshot,
+    peopleSnapshot,
+    savePreferences,
+  }
 })

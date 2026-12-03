@@ -31,7 +31,12 @@ async function pickFile(event: Event): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <section class="dialog dialog--scroll" role="dialog" aria-modal="true">
+      <section
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ t('cover.title') }}</h2>
         <p class="muted">{{ t('cover.hint') }}</p>

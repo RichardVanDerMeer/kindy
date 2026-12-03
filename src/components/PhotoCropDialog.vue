@@ -143,13 +143,19 @@ async function confirm(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="file" class="dialog-backdrop" @click.self="emit('close')">
-      <section class="dialog photo-crop" role="dialog" aria-modal="true">
+      <section
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog photo-crop"
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ t('crop.title') }}</h2>
         <p class="muted">{{ t('crop.hint') }}</p>
 
         <div
           class="photo-crop__frame"
+          data-no-swipe-dismiss
           :style="{ width: `${FRAME}px`, height: `${FRAME}px` }"
           @pointerdown="pointerDown"
           @pointermove="pointerMove"

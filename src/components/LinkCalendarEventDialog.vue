@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ArrowLeft, CalendarClock, Check, Search } from '@lucide/vue'
 import { useI18n } from 'vue-i18n'
 
+import LoadingState from '@/components/LoadingState.vue'
 import { fromDateCalendar, sameOccurrence, type DeviceCalendarEvent } from '@/domain/calendar'
 import { normalizeText } from '@/domain/duplicates'
 import { useKindyStore } from '@/stores/kindy'
@@ -104,7 +105,12 @@ async function save(): Promise<void> {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <div class="dialog dialog--scroll" role="dialog" aria-modal="true">
+      <div
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
 
         <template v-if="chosen">
@@ -181,7 +187,11 @@ async function save(): Promise<void> {
                   </span>
                 </button>
               </template>
-              <p v-if="!events.length" class="muted">{{ t('editors.noAppointments') }}</p>
+              <LoadingState
+                v-if="!events.length && store.calendarLoading"
+                :label="t('calendar.loading')"
+              />
+              <p v-else-if="!events.length" class="muted">{{ t('editors.noAppointments') }}</p>
             </div>
           </template>
           <div class="dialog__actions">

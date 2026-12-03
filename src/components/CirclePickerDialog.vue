@@ -33,7 +33,7 @@ function toggle(circleId: string): void {
 <template>
   <Teleport to="body">
     <div v-if="open" class="dialog-backdrop" @click.self="emit('close')">
-      <div class="dialog" role="dialog" aria-modal="true">
+      <div v-swipe-dismiss="() => emit('close')" class="dialog" role="dialog" aria-modal="true">
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ $t('circles.pickTitle', { name: personName }) }}</h2>
         <div class="choice-list">

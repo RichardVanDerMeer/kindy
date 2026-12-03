@@ -74,6 +74,8 @@ const text = computed(() => agendaCardText(props.item, people.value, t, locale.v
 const detail = computed(() => describeAgendaItem(props.item, people.value, t, locale.value).detail)
 
 const date = computed(() => new Date(`${props.item.date}T12:00:00`))
+/** A date in another year than this one (e.g. coming up in January) also shows its year. */
+const otherYear = computed(() => date.value.getFullYear() !== new Date().getFullYear())
 /** Above the day number: today, tomorrow, or the short weekday. */
 const dayLabel = computed(() => {
   const days = props.item.daysFromToday
@@ -109,12 +111,23 @@ const isMemorial = computed(() => props.item.kind.startsWith('memorial'))
 /** Celebrations show their number in a circle: the age, years married or years at work. */
 const milestone = computed(() => {
   const { kind, years } = props.item
+  // A death day shows the age the person reached, as a birthday shows their age.
+  if (kind === 'memorial-death') return props.item.ageAtDeath ? 'memorial' : undefined
   if (!years) return undefined
   if (kind === 'birthday') return 'birthday'
   if (kind === 'wedding-anniversary' || kind === 'anniversary') return 'wedding'
   if (kind === 'work-anniversary') return 'work'
   return undefined
 })
+/** The number in the circle: years for celebrations, the age reached on a death day. */
+const milestoneYears = computed(() =>
+  props.item.kind === 'memorial-death' ? props.item.ageAtDeath : props.item.years,
+)
+const milestoneLabel = computed(() =>
+  props.item.kind === 'memorial-death' && props.item.ageAtDeath
+    ? t('upcoming.diedAtAge', { count: props.item.ageAtDeath })
+    : detail.value,
+)
 /** Today's celebrations get a festive card; a day of remembrance a quiet one. */
 const mood = computed(() => {
   if (props.item.daysFromToday !== 0) return undefined
@@ -141,8 +154,10 @@ const hasActionRow = computed(
   () => !props.compact && (hasContactActions.value || props.item.kind === 'appointment'),
 )
 
+/** An appointment opens its details (all who take part); anything else its person. */
 function open(): void {
-  if (primary.value) void router.push(`/people/${primary.value.id}`)
+  if (props.item.kind === 'appointment') editors.viewAppointment(props.item.id)
+  else if (primary.value) void router.push(`/people/${primary.value.id}`)
 }
 </script>
 
@@ -160,7 +175,11 @@ function open(): void {
     }"
   >
     <div class="agenda-card__row">
-      <button class="agenda-card__main" :disabled="!primary" @click="open">
+      <button
+        class="agenda-card__main"
+        :disabled="!primary && item.kind !== 'appointment'"
+        @click="open"
+      >
         <span
           class="agenda-date"
           :class="{ 'agenda-date--today': item.daysFromToday === 0 }"
@@ -169,6 +188,7 @@ function open(): void {
           <small>{{ dayLabel }}</small>
           <strong>{{ new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date) }}</strong>
           <span>{{ new Intl.DateTimeFormat(locale, { month: 'short' }).format(date) }}</span>
+          <span v-if="otherYear" class="agenda-date__year">{{ date.getFullYear() }}</span>
         </span>
         <span class="agenda-card__visual" :class="{ 'agenda-card__visual--pair': couple }">
           <span v-if="couple" class="avatar-pair">
@@ -220,14 +240,15 @@ function open(): void {
         <span class="gift-action__count">{{ openWishes }}</span>
       </RouterLink>
       <span
-        v-if="milestone && item.years"
+        v-if="milestone && milestoneYears"
         class="milestone"
         :class="[`milestone--${milestone}`, { 'milestone--today': item.daysFromToday === 0 }]"
         role="img"
-        :aria-label="detail"
+        :aria-label="milestoneLabel"
+        :title="milestoneLabel"
       >
-        <strong>{{ yearsText(item.years) }}</strong>
-        <small>{{ t('upcoming.yearsUnit', Math.ceil(item.years)) }}</small>
+        <strong>{{ yearsText(milestoneYears) }}</strong>
+        <small>{{ t('upcoming.yearsUnit', Math.ceil(milestoneYears)) }}</small>
       </span>
       <button
         v-if="item.kind === 'reminder'"

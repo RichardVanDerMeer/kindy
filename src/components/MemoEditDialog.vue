@@ -3,12 +3,16 @@ import { computed, ref, watch } from 'vue'
 import { Trash2 } from '@lucide/vue'
 
 import { useKindyStore } from '@/stores/kindy'
+import { useToastStore } from '@/stores/toast'
 
 import PersonPicker from './PersonPicker.vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{ occurrenceId?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const store = useKindyStore()
+const toast = useToastStore()
+const { t } = useI18n()
 
 const text = ref('')
 const date = ref('')
@@ -41,6 +45,7 @@ async function save(): Promise<void> {
   if (!props.occurrenceId || !valid.value || !personId) return
   await store.updateMemo(props.occurrenceId, { text: text.value, date: date.value, personId })
   emit('close')
+  toast.show(t('feedback.memoSaved'))
 }
 
 async function remove(): Promise<void> {
@@ -51,13 +56,20 @@ async function remove(): Promise<void> {
   }
   await store.deleteMemo(props.occurrenceId)
   emit('close')
+  toast.show(t('feedback.memoRemoved'))
 }
 </script>
 
 <template>
   <Teleport to="body">
     <div v-if="occurrenceId" class="dialog-backdrop" @click.self="emit('close')">
-      <form class="dialog dialog--scroll" role="dialog" aria-modal="true" @submit.prevent="save">
+      <form
+        v-swipe-dismiss="() => emit('close')"
+        class="dialog dialog--scroll"
+        role="dialog"
+        aria-modal="true"
+        @submit.prevent="save"
+      >
         <div class="dialog__handle" aria-hidden="true"></div>
         <h2>{{ $t('editors.memoTitle') }}</h2>
         <label class="field">

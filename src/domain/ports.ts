@@ -1,4 +1,5 @@
 import type { DeviceCalendarEvent } from './calendar'
+import type { PeopleSnapshot } from './peopleWidget'
 import type { ComingUpSnapshot } from './widget'
 import type { ContactUpdate, RemoteContactFields } from './contactSync'
 import type {
@@ -170,14 +171,41 @@ export interface SecurityGateway {
   getDatabasePassphrase(): Promise<string>
 }
 
+export type NotificationPermission = 'granted' | 'denied' | 'prompt' | 'unavailable'
+
+/** One notification as the phone schedules it: already worded, and privacy-filtered. */
+export interface LocalNotice {
+  /** A positive 31-bit id. */
+  id: number
+  at: number
+  title: string
+  body: string
+  /** The kindy:// link a tap opens. */
+  link?: string
+  /** Show on the minute, when Android allows exact alarms; otherwise up to an hour late. */
+  exact?: boolean
+}
+
+/** The phone's local notifications. */
 export interface NotificationScheduler {
-  reconcile(): Promise<void>
+  permission(): Promise<NotificationPermission>
+  requestPermission(): Promise<NotificationPermission>
+  /** Whether Android lets Kindy set alarms that go off on the minute (Android 12 and later). */
+  exactAlarms(): Promise<NotificationPermission>
+  /** Opens Android's "Alarms & reminders" setting for Kindy; resolves when the user returns. */
+  requestExactAlarms(): Promise<NotificationPermission>
+  /** Replaces every notification Kindy scheduled before with these. */
+  reconcile(notices: LocalNotice[], channelName: string): Promise<void>
   cancelAll(): Promise<void>
+  /** Called with the notice's link when the user taps a notification. */
+  onOpen(listener: (link: string | undefined) => void): Promise<void>
 }
 
 /** Hands the home-screen widget its prepared, already privacy-filtered content. */
 export interface WidgetSnapshotWriter {
   writeComingUp(snapshot: ComingUpSnapshot): Promise<void>
+  /** Favourites, circles and single-person widgets, and the launcher search shortcuts. */
+  writePeople(snapshot: PeopleSnapshot): Promise<void>
 }
 
 /** A single Kindy backup in the user's own cloud storage (Google Drive app folder). */
