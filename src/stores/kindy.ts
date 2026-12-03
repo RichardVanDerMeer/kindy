@@ -23,6 +23,7 @@ import { homeCallingCode as callingCodeFor } from '@/domain/phone'
 import {
   KINDY_SCHEMA_VERSION,
   type Circle,
+  type CircleMembership,
   type ContactPoint,
   type ImportantEvent,
   type KindyData,
@@ -880,6 +881,36 @@ export const useKindyStore = defineStore('kindy', () => {
     })
   }
 
+  /** Takes someone out of a circle; returns the membership so it can be put back. */
+  async function removeCircleMember(
+    circleId: string,
+    personId: string,
+  ): Promise<CircleMembership | undefined> {
+    let removed: CircleMembership | undefined
+    await mutate((draft) => {
+      removed = draft.memberships.find(
+        (membership) =>
+          membership.circleId === circleId &&
+          membership.personId === personId &&
+          !membership.endedOn,
+      )
+      draft.memberships = draft.memberships.filter((membership) => membership !== removed)
+    })
+    return removed && { ...removed }
+  }
+
+  async function restoreCircleMember(membership: CircleMembership): Promise<void> {
+    await mutate((draft) => {
+      const exists = draft.memberships.some(
+        (candidate) =>
+          candidate.circleId === membership.circleId &&
+          candidate.personId === membership.personId &&
+          !candidate.endedOn,
+      )
+      if (!exists) draft.memberships.push({ ...membership })
+    })
+  }
+
   async function addNote(input: {
     personIds: string[]
     body: string
@@ -1572,6 +1603,8 @@ export const useKindyStore = defineStore('kindy', () => {
     addConnections,
     removeConnection,
     setCircleMembers,
+    removeCircleMember,
+    restoreCircleMember,
     addNote,
     addMemo,
     setBirthDate,
