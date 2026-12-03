@@ -3404,6 +3404,30 @@ button.section-link {
   background: transparent;
 }
 
+/* A profile photo, as large as the screen allows */
+.photo-viewer {
+  align-items: center;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) var(--space-3)
+    calc(var(--space-6) + env(safe-area-inset-bottom));
+  background: rgba(12, 4, 32, 0.92);
+}
+
+.photo-viewer__image {
+  /* Small photos are scaled up to a comfortable size, large ones down to fit. */
+  width: min(100%, 440px);
+  max-height: 100%;
+  border-radius: var(--radius-large);
+  object-fit: contain;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.45);
+}
+
+.photo-viewer__close {
+  position: absolute;
+  top: calc(var(--space-3) + env(safe-area-inset-top));
+  right: var(--space-3);
+  color: #fff;
+}
+
 .avatar-button:focus-visible {
   outline: 3px solid rgba(124, 77, 255, 0.4);
   outline-offset: 3px;
@@ -4641,6 +4665,13 @@ button.contact-action {
 .quick-action--whatsapp {
   background: #dcf8e6;
   color: #11733d;
+}
+
+/* Call, WhatsApp, text and mail straight from a profile, under the name */
+.profile-quick {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-3);
 }
 
 .quick-actions__profile {

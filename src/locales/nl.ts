@@ -72,6 +72,7 @@ export default {
     noDetails: 'Nog geen details toegevoegd.',
     noConnections: 'Nog geen connecties toegevoegd.',
     noNotes: 'Nog geen notities toegevoegd.',
+    viewPhoto: 'Foto groot bekijken',
     favorite: 'Favoriet',
     sections: 'Onderdelen van het profiel',
     birthdayToday: 'Vandaag jarig',

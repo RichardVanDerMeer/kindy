@@ -19,6 +19,7 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  MessageSquareText,
   Navigation,
   NotebookPen,
   Pencil,
@@ -44,6 +45,7 @@ import ContactSyncBadge from '@/components/ContactSyncBadge.vue'
 import EditPersonDialog from '@/components/EditPersonDialog.vue'
 import WishlistCard from '@/components/WishlistCard.vue'
 import PersonAvatar from '@/components/PersonAvatar.vue'
+import PhotoViewer from '@/components/PhotoViewer.vue'
 import SocialIcon from '@/components/SocialIcon.vue'
 import RelationshipDiagram from '@/components/RelationshipDiagram.vue'
 import { calendarDay } from '@/domain/agenda'
@@ -87,7 +89,52 @@ const activeTab = computed<Tab>(() => {
 function openTab(tab: Tab): void {
   void router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab } })
 }
+
+/*
+ * Swiping left or right on the profile opens the next or previous tab. Only a
+ * clearly sideways swipe counts, and not on something that scrolls or slides
+ * sideways by itself (a row of cards, a field, a swipeable row).
+ */
+const SWIPE_MIN_PX = 60
+let swipeStart: { x: number; y: number; at: number } | undefined
+
+function scrollsSideways(target: EventTarget | null): boolean {
+  for (let node = target as HTMLElement | null; node; node = node.parentElement) {
+    if (node.matches('input, textarea, select, [data-no-tab-swipe], .swipe-row')) return true
+    const overflow = getComputedStyle(node).overflowX
+    if ((overflow === 'auto' || overflow === 'scroll') && node.scrollWidth > node.clientWidth)
+      return true
+  }
+  return false
+}
+
+function swipeStartAt(event: TouchEvent): void {
+  const touch = event.touches[0]
+  swipeStart =
+    event.touches.length === 1 && touch && !scrollsSideways(event.target)
+      ? { x: touch.clientX, y: touch.clientY, at: event.timeStamp }
+      : undefined
+}
+
+function swipeCancel(): void {
+  swipeStart = undefined
+}
+
+function swipeEndAt(event: TouchEvent): void {
+  const start = swipeStart
+  swipeStart = undefined
+  const touch = event.changedTouches[0]
+  if (!start || !touch || event.timeStamp - start.at > 700) return
+  const dx = touch.clientX - start.x
+  const dy = touch.clientY - start.y
+  if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.5) return
+  const next = tabs[tabs.indexOf(activeTab.value) + (dx < 0 ? 1 : -1)]
+  if (next) openTab(next)
+}
+
 const showCirclePicker = ref(false)
+/** Tapping the profile photo shows it large; without a photo it opens editing to add one. */
+const showPhoto = ref(false)
 const showAddConnection = ref(false)
 const showAddNote = ref(false)
 /** The note being changed; tapping a note opens it in the note dialog. */
@@ -266,6 +313,24 @@ const phones = computed(
 const emails = computed(
   () => person.value?.contactPoints.filter((point) => point.kind === 'email') ?? [],
 )
+/** The number and address the quick buttons under the name use: the primary one first. */
+function primary<T extends { isPrimary?: boolean; value: string }>(points: T[]): T | undefined {
+  return (
+    points.filter((point) => point.value.trim()).find((point) => point.isPrimary) ??
+    points.find((point) => point.value.trim())
+  )
+}
+const quickPhone = computed(() => primary(phones.value))
+const quickEmail = computed(() => primary(emails.value))
+/** Calling or writing yourself, or someone who passed away, makes no sense. */
+const showQuick = computed(
+  () =>
+    person.value &&
+    !person.value.isSelf &&
+    !person.value.isDeceased &&
+    Boolean(quickPhone.value || quickEmail.value),
+)
+
 const addresses = computed(
   () => person.value?.contactPoints.filter((point) => point.kind === 'address') ?? [],
 )
@@ -492,7 +557,13 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
 </script>
 
 <template>
-  <section v-if="person" class="view profile-view">
+  <section
+    v-if="person"
+    class="view profile-view"
+    @touchstart.passive="swipeStartAt"
+    @touchend.passive="swipeEndAt"
+    @touchcancel.passive="swipeCancel"
+  >
     <!-- The header picture spans toolbar and hero; it is Kindy's own, not Google's. -->
     <div
       class="profile-header"
@@ -530,7 +601,11 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
       </header>
 
       <div class="profile-hero">
-        <button class="avatar-button" :aria-label="$t('edit.photo')" @click="showEdit = true">
+        <button
+          class="avatar-button"
+          :aria-label="person.photoRef ? $t('profile.viewPhoto') : $t('edit.photo')"
+          @click="person.photoRef ? (showPhoto = true) : (showEdit = true)"
+        >
           <PersonAvatar
             :name="person.displayName"
             :photo-ref="person.photoRef"
@@ -588,6 +663,28 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
           </div>
         </div>
       </div>
+    </div>
+
+    <div v-if="showQuick" class="profile-quick">
+      <template v-if="quickPhone">
+        <a class="quick-action" :href="`tel:${quickPhone.value}`">
+          <Phone :size="20" /> {{ $t('quickActions.call') }}
+        </a>
+        <a
+          class="quick-action quick-action--whatsapp"
+          :href="whatsapp(quickPhone.value)"
+          target="_blank"
+          rel="noopener"
+        >
+          <MessageCircle :size="20" /> {{ $t('quickActions.whatsapp') }}
+        </a>
+        <a class="quick-action" :href="`sms:${quickPhone.value.replace(/[^\d+]/g, '')}`">
+          <MessageSquareText :size="20" /> {{ $t('quickActions.sms') }}
+        </a>
+      </template>
+      <a v-if="quickEmail" class="quick-action" :href="`mailto:${quickEmail.value}`">
+        <Mail :size="20" /> {{ $t('quickActions.email') }}
+      </a>
     </div>
 
     <nav class="profile-tabs" :aria-label="$t('profile.sections')">
@@ -1066,6 +1163,11 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
       :error="addDateError"
       @close="showAddDate = false"
       @save="addDate"
+    />
+    <PhotoViewer
+      :photo-ref="showPhoto ? person.photoRef : undefined"
+      :name="person.displayName"
+      @close="showPhoto = false"
     />
     <EditPersonDialog
       :open="showEdit"

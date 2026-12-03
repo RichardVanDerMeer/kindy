@@ -71,6 +71,7 @@ export default {
     noDetails: 'No details added yet.',
     noConnections: 'No connections added yet.',
     noNotes: 'No notes added yet.',
+    viewPhoto: 'View photo',
     favorite: 'Favourite',
     sections: 'Profile sections',
     birthdayToday: 'Birthday today',
