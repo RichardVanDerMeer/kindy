@@ -282,6 +282,54 @@ export function childRoleForSibling(role: RelationshipRole): RelationshipRole {
   return 'child'
 }
 
+/** Brothers and sisters stored as such, not derived from shared parents. */
+export function explicitSiblingIds(personId: EntityId, relationships: Relationship[]): EntityId[] {
+  return relationships
+    .filter(
+      (relationship) =>
+        !relationship.endedOn &&
+        relationship.type === 'sibling-of' &&
+        (relationship.fromPersonId === personId || relationship.toPersonId === personId),
+    )
+    .map((relationship) =>
+      relationship.fromPersonId === personId ? relationship.toPersonId : relationship.fromPersonId,
+    )
+}
+
+export function isParentRole(role: RelationshipRole): boolean {
+  return relationshipTypeForRole(role) === 'child-of'
+}
+
+/**
+ * Parents of the subject's brothers and sisters who are not yet the subject's
+ * parents: offered as a one-tap way to complete the family. Grouped per sibling,
+ * with the role the sibling sees ("father", "mother"). Siblings derived from a
+ * shared parent are left out, since their other parent may be a step-parent.
+ */
+export function siblingParentSuggestions(
+  subjectId: EntityId,
+  relationships: Relationship[],
+): Array<{ siblingId: EntityId; parents: Array<{ personId: EntityId; role: RelationshipRole }> }> {
+  const own = new Set([subjectId, ...parentIds(subjectId, relationships)])
+  return explicitSiblingIds(subjectId, relationships)
+    .map((siblingId) => ({
+      siblingId,
+      parents: relationships
+        .filter(
+          (relationship) =>
+            !relationship.endedOn &&
+            relationship.type === 'parent-of' &&
+            relationship.toPersonId === siblingId &&
+            !own.has(relationship.fromPersonId),
+        )
+        .map((relationship) => ({
+          personId: relationship.fromPersonId,
+          role: relationship.toPersonRole ?? ('parent' as RelationshipRole),
+        })),
+    }))
+    .filter((suggestion) => suggestion.parents.length)
+}
+
 /**
  * Where a new sibling of the subject also belongs: with the subject's parents
  * when they are known (siblings then follow from the family tree), otherwise

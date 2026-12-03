@@ -52,6 +52,7 @@ import {
   inferGender,
   relationshipViewFor,
   siblingIds,
+  siblingParentSuggestions,
   stepChildren,
   stepParents,
 } from '@/domain/connections'
@@ -187,6 +188,32 @@ const stepRelationships = computed(() => {
     })),
   ].filter((relationship) => relationship.person)
 })
+
+/** A brother or sister whose parents are known but not yet linked here: one tap to complete. */
+const siblingParents = computed(() =>
+  siblingParentSuggestions(props.id, store.data?.relationships ?? [])
+    .map((suggestion) => ({
+      sibling: store.personById(suggestion.siblingId),
+      parents: suggestion.parents
+        .map((parent) => ({ ...parent, person: store.personById(parent.personId) }))
+        .filter((parent) => parent.person),
+    }))
+    .filter((suggestion) => suggestion.sibling && suggestion.parents.length),
+)
+
+async function adoptSiblingParents(
+  parents: Array<{ personId: string; role: RelationshipRole }>,
+): Promise<void> {
+  try {
+    const { added } = await store.addConnections(
+      props.id,
+      parents.map(({ personId, role }) => ({ personId, role })),
+    )
+    toast.show(t('connections.added', { count: added }, added))
+  } catch {
+    toast.show(t('common.failed'), 'error')
+  }
+}
 
 const diagramRelationships = computed(() => [
   ...relationships.value.filter((relationship) => relationship.displayType !== 'sibling-of'),
@@ -841,6 +868,47 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
         @select="router.push({ path: `/people/${$event}`, query: { tab: 'connections' } })"
       />
       <p v-else class="empty-copy">{{ $t('profile.noConnections') }}</p>
+
+      <article
+        v-for="suggestion in siblingParents"
+        :key="suggestion.sibling?.id"
+        class="card profile-card sibling-parents"
+      >
+        <span class="avatar-stack" aria-hidden="true">
+          <PersonAvatar
+            v-for="parent in suggestion.parents"
+            :key="parent.personId"
+            :name="parent.person?.displayName ?? ''"
+            :photo-ref="parent.person?.photoRef"
+            size="tiny"
+          />
+        </span>
+        <span class="sibling-parents__copy">
+          <small>{{
+            $t('connections.siblingParents', {
+              name: suggestion.sibling?.givenName ?? suggestion.sibling?.displayName,
+            })
+          }}</small>
+          <strong>{{
+            suggestion.parents
+              .map((parent) => parent.person?.givenName ?? parent.person?.displayName)
+              .join(' & ')
+          }}</strong>
+        </span>
+        <button
+          class="button button--primary sibling-parents__action"
+          @click="adoptSiblingParents(suggestion.parents)"
+        >
+          <Plus :size="16" />
+          {{
+            $t(
+              'connections.siblingParentsAdd',
+              { name: person.givenName ?? person.displayName },
+              suggestion.parents.length,
+            )
+          }}
+        </button>
+      </article>
 
       <button class="button button--ghost settings-wide-button" @click="openAddConnection">
         <UserRoundPlus :size="18" /> {{ $t('profile.addConnection') }}

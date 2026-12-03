@@ -9,8 +9,10 @@ import { createBackup, isWorthBackingUp, readBackup } from '@/domain/backup'
 import { sameOccurrence, suggestCalendarLinks, type DeviceCalendarEvent } from '@/domain/calendar'
 import {
   childRoleForSibling,
+  explicitSiblingIds,
   createConnection,
   isChildRole,
+  isParentRole,
   isSiblingRole,
   siblingTargets,
 } from '@/domain/connections'
@@ -833,6 +835,13 @@ export const useKindyStore = defineStore('kindy', () => {
         const partnerId = options.alsoForPartnerId
         if (partnerId && partnerId !== connection.personId && isChildRole(connection.role)) {
           link(partnerId, connection.personId, connection.role)
+        }
+        // A parent is usually also the parent of the subject's brothers and sisters.
+        if (options.alsoForSiblings && isParentRole(connection.role)) {
+          for (const siblingId of explicitSiblingIds(subjectId, draft.relationships)) {
+            if (siblingId !== connection.personId)
+              link(siblingId, connection.personId, connection.role)
+          }
         }
         // A brother or sister also belongs with the subject's parents, or next to the other siblings.
         const targets = options.alsoForSiblings

@@ -4359,6 +4359,37 @@ button.contact-action {
   font-weight: 600;
 }
 
+/* Connections: a brother's or sister's parents, offered as this person's parents too */
+.sibling-parents {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.sibling-parents .avatar-stack .avatar + .avatar {
+  margin-left: -10px;
+}
+
+.sibling-parents__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.sibling-parents__copy small {
+  color: var(--color-text-muted);
+}
+
+.sibling-parents__action {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .toast__action {
   flex: 0 0 auto;
   margin-left: var(--space-2);
@@ -4463,4 +4494,10 @@ button.contact-action {
 .swipe-hint {
   margin-top: var(--space-2);
   text-align: center;
+}
+
+.connection-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-5);
 }
