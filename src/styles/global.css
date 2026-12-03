@@ -531,6 +531,11 @@ h2 {
   opacity: 0.5;
 }
 
+/* The page behind an open dialog stays put instead of scrolling along. */
+html:has(.dialog-backdrop) {
+  overflow: hidden;
+}
+
 .dialog-backdrop {
   position: fixed;
   inset: 0;
@@ -4542,6 +4547,18 @@ button.contact-action {
 .long-pressable {
   -webkit-touch-callout: none;
   user-select: none;
+}
+
+/* Long sheets scroll; their top still drags the sheet down to close it. */
+.quick-actions {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.quick-actions .dialog__handle,
+.quick-actions__header {
+  touch-action: none;
 }
 
 /* Holding a photo would start dragging it instead of the long press. */

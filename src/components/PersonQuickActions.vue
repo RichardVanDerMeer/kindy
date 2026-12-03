@@ -58,6 +58,7 @@ function openProfile(): void {
   <Teleport to="body">
     <div v-if="person" class="dialog-backdrop" @click.self="quick.close()">
       <div
+        v-swipe-dismiss="() => quick.close()"
         class="dialog quick-actions"
         role="dialog"
         aria-modal="true"
