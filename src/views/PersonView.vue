@@ -62,7 +62,7 @@ import { isCurrentJob, jobLabel, jobsOf } from '@/domain/jobs'
 import { divorceEnding } from '@/domain/marriage'
 import { mapsUrl } from '@/domain/maps'
 import { socialDisplay, socialUrl } from '@/domain/social'
-import type { PartialDate, Person, RelationshipRole } from '@/domain/model'
+import type { Note, PartialDate, Person, RelationshipRole } from '@/domain/model'
 import { connectedPersonId } from '@/domain/relationships'
 import { personTimeline, type TimelineEntry } from '@/domain/timeline'
 import { whatsappLink } from '@/domain/phone'
@@ -90,6 +90,24 @@ function openTab(tab: Tab): void {
 const showCirclePicker = ref(false)
 const showAddConnection = ref(false)
 const showAddNote = ref(false)
+/** The note being changed; tapping a note opens it in the note dialog. */
+const editingNote = ref<Note>()
+
+function openNewNote(): void {
+  editingNote.value = undefined
+  showAddNote.value = true
+}
+
+function editNote(note: Note): void {
+  confirmingNote.value = undefined
+  editingNote.value = note
+  showAddNote.value = true
+}
+
+function closeNoteDialog(): void {
+  showAddNote.value = false
+  editingNote.value = undefined
+}
 /** Deleting a note takes two taps: the first asks for confirmation. */
 const confirmingNote = ref<string>()
 
@@ -467,8 +485,9 @@ async function addConnections(
 }
 
 async function saveNote(input: { body: string; occurredAt: number }): Promise<void> {
-  await store.addNote({ personIds: [props.id], ...input })
-  showAddNote.value = false
+  if (editingNote.value) await store.updateNote(editingNote.value.id, input)
+  else await store.addNote({ personIds: [props.id], ...input })
+  closeNoteDialog()
 }
 </script>
 
@@ -791,7 +810,9 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
             new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(notes[0].occurredAt)
           }}</time>
         </div>
-        <p v-if="notes[0]">{{ notes[0].body }}</p>
+        <button v-if="notes[0]" class="note-card__body" @click="editNote(notes[0])">
+          <p>{{ notes[0].body }}</p>
+        </button>
         <p v-else class="muted">{{ $t('profile.noNotes') }}</p>
         <button class="inline-action" @click="openTab('notes')">
           <NotebookPen :size="18" />
@@ -839,7 +860,7 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
     </div>
 
     <div v-else-if="activeTab === 'notes'" class="profile-content">
-      <button class="wide-action wide-action--top" @click="showAddNote = true">
+      <button class="wide-action wide-action--top" @click="openNewNote">
         <NotebookPen :size="21" /> {{ $t('profile.addNote') }}
       </button>
       <article v-for="note in notes" :key="note.id" class="card note-card note-card--removable">
@@ -855,7 +876,10 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
         <time>{{
           new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(note.occurredAt)
         }}</time>
-        <p>{{ note.body }}</p>
+        <button class="note-card__body" @click="editNote(note)">
+          <p>{{ note.body }}</p>
+          <span class="note-card__edit"><Pencil :size="14" /> {{ $t('notes.edit') }}</span>
+        </button>
       </article>
       <p v-if="!notes.length" class="empty-copy">{{ $t('profile.noNotes') }}</p>
     </div>
@@ -1052,7 +1076,8 @@ async function saveNote(input: { body: string; occurredAt: number }): Promise<vo
     <AddNoteDialog
       :open="showAddNote"
       :person-name="person.givenName ?? person.displayName"
-      @close="showAddNote = false"
+      :note="editingNote"
+      @close="closeNoteDialog"
       @save="saveNote"
     />
   </section>

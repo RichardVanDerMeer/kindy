@@ -424,6 +424,8 @@ export default {
   },
   notes: {
     addFor: 'Note about {name}',
+    editFor: 'Edit note about {name}',
+    edit: 'Edit',
     body: 'Note',
     date: 'Date',
     save: 'Save note',

@@ -4510,3 +4510,30 @@ button.contact-action {
   flex-wrap: wrap;
   column-gap: var(--space-5);
 }
+
+/* A note opens for editing when tapped. */
+.note-card__body {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.note-card__body p {
+  margin: var(--space-2) 0 0;
+  white-space: pre-wrap;
+}
+
+.note-card__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}

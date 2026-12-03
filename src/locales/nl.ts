@@ -424,6 +424,8 @@ export default {
   },
   notes: {
     addFor: 'Notitie over {name}',
+    editFor: 'Notitie over {name} bewerken',
+    edit: 'Bewerken',
     body: 'Notitie',
     date: 'Datum',
     save: 'Notitie opslaan',

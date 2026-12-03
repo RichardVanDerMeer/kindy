@@ -1505,6 +1505,21 @@ export const useKindyStore = defineStore('kindy', () => {
     })
   }
 
+  async function updateNote(
+    noteId: string,
+    input: { body: string; occurredAt: number },
+  ): Promise<void> {
+    const body = input.body.trim()
+    if (!body) return
+    await mutate((draft) => {
+      const note = draft.notes.find((candidate) => candidate.id === noteId)
+      if (!note) return
+      note.body = body
+      note.occurredAt = input.occurredAt
+      note.updatedAt = Date.now()
+    })
+  }
+
   async function removeNote(noteId: string): Promise<void> {
     await mutate((draft) => {
       draft.notes = draft.notes.filter((note) => note.id !== noteId)
@@ -1649,6 +1664,7 @@ export const useKindyStore = defineStore('kindy', () => {
     addLifeEvent,
     removeEvent,
     toggleMemoDone,
+    updateNote,
     removeNote,
     addFromDraft,
     resetDemoData,
