@@ -44,6 +44,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
   const scheduler = getNotificationScheduler()
   const preferences = ref(readPreferences())
   const permission = ref<NotificationPermission>('prompt')
+  /** Whether appointment reminders can go off on the minute. */
+  const exactAlarms = ref<NotificationPermission>('prompt')
   /** Moves on when Kindy returns to the front, so passed moments drop out. */
   const now = ref(Date.now())
   const namesForcedHidden = computed(() => security.enabled)
@@ -97,12 +99,20 @@ export const useNotificationsStore = defineStore('notifications', () => {
         at: notification.at,
         ...text,
         link: personId ? `kindy://people/${personId}` : 'kindy://upcoming',
+        exact: notification.exact,
       }
     })
   })
 
   async function refreshPermission(): Promise<void> {
     permission.value = await scheduler.permission().catch(() => 'unavailable' as const)
+    exactAlarms.value = await scheduler.exactAlarms().catch(() => 'unavailable' as const)
+  }
+
+  /** Sends the user to Android's "Alarms & reminders" setting, for appointments on time. */
+  async function requestExactAlarms(): Promise<NotificationPermission> {
+    exactAlarms.value = await scheduler.requestExactAlarms().catch(() => exactAlarms.value)
+    return exactAlarms.value
   }
 
   async function requestPermission(): Promise<NotificationPermission> {
@@ -120,7 +130,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
       })
     }, 1_500)
   }
-  watch([notices, permission], ([next]) => schedule(next))
+  watch([notices, permission, exactAlarms], ([next]) => schedule(next))
 
   let started = false
   /** Starts keeping notifications planned; a tap on one hands its kindy:// link to `open`. */
@@ -166,6 +176,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
   return {
     preferences,
     permission,
+    exactAlarms,
     namesForcedHidden,
     hideNames,
     planned,
@@ -173,6 +184,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
     start,
     refreshPermission,
     requestPermission,
+    requestExactAlarms,
     setRule,
     setOptions,
   }

@@ -105,6 +105,18 @@ describe('planNotifications', () => {
     ])
   })
 
+  it('asks only appointment reminders to go off on the minute', () => {
+    const planned = planNotifications(
+      [dinner, memo],
+      preferences((draft) => (draft.rules.appointment.enabled = true)),
+      { now },
+    )
+    expect(planned.map((notification) => [notification.filter, notification.exact])).toEqual([
+      ['appointment', true],
+      ['reminder', false],
+    ])
+  })
+
   it('bundles items of one type that fall due together', () => {
     const planned = planNotifications([emma, lars], preferences(), { now })
     expect(planned).toHaveLength(1)

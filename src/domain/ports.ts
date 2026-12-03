@@ -182,12 +182,18 @@ export interface LocalNotice {
   body: string
   /** The kindy:// link a tap opens. */
   link?: string
+  /** Show on the minute, when Android allows exact alarms; otherwise up to an hour late. */
+  exact?: boolean
 }
 
 /** The phone's local notifications. */
 export interface NotificationScheduler {
   permission(): Promise<NotificationPermission>
   requestPermission(): Promise<NotificationPermission>
+  /** Whether Android lets Kindy set alarms that go off on the minute (Android 12 and later). */
+  exactAlarms(): Promise<NotificationPermission>
+  /** Opens Android's "Alarms & reminders" setting for Kindy; resolves when the user returns. */
+  requestExactAlarms(): Promise<NotificationPermission>
   /** Replaces every notification Kindy scheduled before with these. */
   reconcile(notices: LocalNotice[], channelName: string): Promise<void>
   cancelAll(): Promise<void>

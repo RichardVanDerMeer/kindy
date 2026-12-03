@@ -109,6 +109,11 @@ export interface PlannedNotification {
   /** How many days before the date this is; 0 is on the day. */
   daysBefore: number
   items: AgendaItem[]
+  /**
+   * Must show on the minute: an appointment reminder that came an hour late
+   * could come after the start. Other dates may arrive a little later.
+   */
+  exact: boolean
 }
 
 /** Android allows an app 500 alarms; Kindy plans far fewer and tops up on every change. */
@@ -170,7 +175,16 @@ export function planNotifications(
       const key = `${filter}|${at}|${daysBefore}`
       const group = groups.get(key)
       if (group) group.items.push(item)
-      else groups.set(key, { id: notificationId(key), at, filter, daysBefore, items: [item] })
+      else {
+        groups.set(key, {
+          id: notificationId(key),
+          at,
+          filter,
+          daysBefore,
+          items: [item],
+          exact: filter === 'appointment',
+        })
+      }
     }
   }
 

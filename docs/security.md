@@ -86,8 +86,12 @@ duplicate if that person already exists in Google without being linked.
 - Each notification is marked private for the lock screen: on a secured
   phone set to hide sensitive content, Android shows only that Kindy has one.
 - Kindy asks for the notification permission only when the user turns a type
-  on or taps "Allow notifications" in Settings, and never asks for exact alarms;
-  Android may then deliver a reminder up to an hour late.
+  on or taps "Allow notifications" in Settings. Dates and memos use inexact
+  alarms, which Android may deliver up to an hour late.
+- Appointment reminders go off on the minute once the user taps "Allow exact
+  timing" (Android's "Alarms & reminders" setting, `SCHEDULE_EXACT_ALARM`).
+  Kindy only opens that setting on this tap, and without it schedules
+  appointments inexactly too.
 - Taps open `kindy://` links, checked like widget links.
 
 ## Web content inside the app
@@ -109,6 +113,7 @@ duplicate if that person already exists in Google without being linked.
 | Calendar (read/write)        | Link and plan appointments         | Connect calendar    |
 | Biometrics                   | App lock                           | Turning the lock on |
 | Notifications                | Reminders for dates and memos      | Turning one on      |
+| Alarms & reminders           | Appointment reminders on time      | Tapping "Allow"     |
 
 ## Known open points
 

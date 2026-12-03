@@ -138,6 +138,20 @@ const moment = computed(
             {{ appointmentLeadLabel(minutes) }}
           </button>
         </div>
+        <template v-if="filter === 'appointment' && notifications.permission === 'granted'">
+          <p v-if="notifications.exactAlarms === 'granted'" class="settings-note settings-note--ok">
+            {{ $t('notifications.exactOn') }}
+          </p>
+          <template v-else-if="notifications.exactAlarms !== 'unavailable'">
+            <p class="settings-note">{{ $t('notifications.exactHint') }}</p>
+            <button
+              class="button button--ghost"
+              v-async-click="() => notifications.requestExactAlarms()"
+            >
+              {{ $t('notifications.exactAllow') }}
+            </button>
+          </template>
+        </template>
         <label class="notification-rule__time">
           <span>{{
             filter === 'appointment' ? $t('notifications.timeAllDay') : $t('notifications.time')

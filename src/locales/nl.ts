@@ -682,6 +682,10 @@ export default {
     },
     appointmentHint: 'Je telefoonagenda herinnert je hier vaak al aan.',
     appointmentLead: 'Herinnering voor de start',
+    exactHint:
+      'Android kan een herinnering tot een uur later geven. Sta exacte tijd toe, dan komt die voor een afspraak op de minuut.',
+    exactAllow: 'Exacte tijd toestaan',
+    exactOn: 'Herinneringen voor afspraken komen op de minuut.',
     time: 'Tijdstip',
     timeAllDay: 'Tijdstip bij een hele dag',
     leadLabel: 'Wanneer',

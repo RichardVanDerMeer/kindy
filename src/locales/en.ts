@@ -681,6 +681,10 @@ export default {
     },
     appointmentHint: 'Your phone’s calendar often reminds you of these already.',
     appointmentLead: 'Reminder before the start',
+    exactHint:
+      'Android may give a reminder up to an hour late. Allow exact timing and appointment reminders come on the minute.',
+    exactAllow: 'Allow exact timing',
+    exactOn: 'Appointment reminders come on the minute.',
     time: 'Time',
     timeAllDay: 'Time for all-day appointments',
     leadLabel: 'When',

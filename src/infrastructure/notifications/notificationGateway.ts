@@ -17,6 +17,14 @@ class NativeNotificationScheduler implements NotificationScheduler {
     return toPermission((await LocalNotifications.requestPermissions()).display)
   }
 
+  async exactAlarms(): Promise<NotificationPermission> {
+    return toPermission((await LocalNotifications.checkExactNotificationSetting()).exact_alarm)
+  }
+
+  async requestExactAlarms(): Promise<NotificationPermission> {
+    return toPermission((await LocalNotifications.changeExactNotificationSetting()).exact_alarm)
+  }
+
   async reconcile(notices: LocalNotice[], channelName: string): Promise<void> {
     if (this.channelName !== channelName) {
       // Creating it again only renames it; the user's own channel settings stay.
@@ -30,15 +38,19 @@ class NativeNotificationScheduler implements NotificationScheduler {
     }
     await this.cancelAll()
     if (!notices.length) return
+    // Only ask for an exact alarm when Android allows it: otherwise the plugin
+    // would open the "Alarms & reminders" setting on its own while scheduling.
+    const exactAllowed =
+      notices.some((notice) => notice.exact) && (await this.exactAlarms()) === 'granted'
     await LocalNotifications.schedule({
       notifications: notices.map((notice) => ({
         id: notice.id,
         title: notice.title,
         body: notice.body,
         channelId: CHANNEL_ID,
-        // Inexact: Android may deliver it up to an hour late, but Kindy never
-        // sends the user to the "alarms & reminders" system setting.
-        isExactNotification: false,
+        // Inexact for dates and memos: Android may deliver those up to an hour
+        // late. Appointments are exact once the user allowed that in Settings.
+        isExactNotification: Boolean(notice.exact && exactAllowed),
         schedule: { at: new Date(notice.at), allowWhileIdle: true },
         extra: { link: notice.link },
       })),
@@ -73,6 +85,12 @@ class NoNotificationScheduler implements NotificationScheduler {
     return 'unavailable'
   }
   async requestPermission(): Promise<NotificationPermission> {
+    return 'unavailable'
+  }
+  async exactAlarms(): Promise<NotificationPermission> {
+    return 'unavailable'
+  }
+  async requestExactAlarms(): Promise<NotificationPermission> {
     return 'unavailable'
   }
   async reconcile(): Promise<void> {}
